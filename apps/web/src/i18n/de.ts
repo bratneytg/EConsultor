@@ -936,4 +936,7 @@ export const de: Record<string, string> = {
   "Probar la lectura": "Lesen testen",
   "Probar solo el envío": "Nur Senden testen",
   "«Probar la lectura» publica un aviso de ejemplo y comprueba todo el camino: permiso, servicio y servidor. «Probar solo el envío» comprueba solo el teléfono y el servidor. Las pruebas aparecen en pagos pendientes marcadas como prueba y no se guardan como movimientos.": "„Lesen testen“ zeigt eine Beispiel-Benachrichtigung an und prüft den ganzen Weg: Berechtigung, Dienst und Server. „Nur Senden testen“ prüft nur Telefon und Server. Tests erscheinen als Test markiert in den offenen Zahlungen und werden nie als Buchungen gespeichert.",
+  "Hay una versión nueva de la app de Android": "Es gibt eine neue Version der Android-App",
+  "Tienes la versión {current} y la última es la {latest}. Descárgala para tener las correcciones y novedades; se instala encima de la actual sin perder nada.": "Du hast Version {current}, die neueste ist {latest}. Lade sie herunter, um die Korrekturen und Neuerungen zu erhalten; sie wird über die aktuelle installiert, ohne dass etwas verloren geht.",
+  "Más tarde": "Später",
 };

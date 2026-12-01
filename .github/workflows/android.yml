@@ -58,6 +58,8 @@ jobs:
         run: |
           mkdir -p dist
           cp apps/android/app/build/outputs/apk/release/app-release.apk dist/econsultor.apk
+          # La app compara su versión con esta para avisar de que hay una nueva.
+          echo '{"versionCode":${{ github.run_number }},"versionName":"1.0.${{ github.run_number }}"}' > dist/version.json
           ls -l dist
 
       - uses: actions/upload-artifact@v4
@@ -70,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --cleanup-tag --yes || true
-          gh release create android-latest dist/econsultor.apk \
+          gh release create android-latest dist/econsultor.apk dist/version.json \
             --title "App de Android (build ${{ github.run_number }})" \
             --notes "Descarga econsultor.apk en el teléfono y ábrelo para instalar. Compilado desde ${GITHUB_SHA::7}." \
             --target "$GITHUB_SHA"

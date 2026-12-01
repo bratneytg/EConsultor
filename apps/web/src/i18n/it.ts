@@ -936,4 +936,7 @@ export const it: Record<string, string> = {
   "Probar la lectura": "Prova la lettura",
   "Probar solo el envío": "Prova solo l'invio",
   "«Probar la lectura» publica un aviso de ejemplo y comprueba todo el camino: permiso, servicio y servidor. «Probar solo el envío» comprueba solo el teléfono y el servidor. Las pruebas aparecen en pagos pendientes marcadas como prueba y no se guardan como movimientos.": "«Prova la lettura» pubblica una notifica di esempio e verifica tutto il percorso: permesso, servizio e server. «Prova solo l'invio» verifica solo telefono e server. Le prove compaiono nei pagamenti in sospeso segnate come prova e non vengono mai salvate come movimenti.",
+  "Hay una versión nueva de la app de Android": "C'è una nuova versione dell'app Android",
+  "Tienes la versión {current} y la última es la {latest}. Descárgala para tener las correcciones y novedades; se instala encima de la actual sin perder nada.": "Hai la versione {current} e l'ultima è la {latest}. Scaricala per avere le correzioni e le novità; si installa sopra quella attuale senza perdere nulla.",
+  "Más tarde": "Più tardi",
 };

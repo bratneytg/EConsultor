@@ -14,6 +14,7 @@ import { t, tk } from '../lib/i18n';
 import { syncNativeReminder } from '../lib/native';
 import { Icon, type IconName } from './Icon';
 import { Toast } from './ui';
+import { AndroidUpdate } from './AndroidUpdate';
 import { UpdateBanner, WhatsNew } from './WhatsNew';
 
 interface ShellCtx {
@@ -153,6 +154,7 @@ export function Shell() {
       <ReportSheet open={reporting} onClose={() => setReporting(false)} onDone={toast} />
       <WhatsNew open={news.open} releases={news.releases} version={__APP_VERSION__} onClose={closeNews} />
       {updateReady && !news.open && <UpdateBanner onReload={() => window.location.reload()} />}
+      {!news.open && <AndroidUpdate />}
       <Toast text={toastText} />
     </Ctx.Provider>
   );

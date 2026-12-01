@@ -15,6 +15,7 @@ import { toPublicUser } from './auth.js';
 import { tk } from '../lib/i18n.js';
 import { assertCategory, categoryLabelFor, fallbackCategory, newCustomId, prefsOf, unregisterAll, visibleLabels } from '../lib/categories.js';
 import { syncRecurring } from '../modules/recurring/service.js';
+import { latestAndroidVersion } from '../modules/app-version.js';
 
 /** Fecha de calendario real (rechaza 2026-02-31) y no más de 1 día en el futuro. */
 function assertSaneDate(date: string, today: string): void {
@@ -281,6 +282,9 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
     });
     return reply.status(201).send({ ok: true });
   });
+
+  // Última versión de la app de Android: la app la compara con la suya y avisa si está desactualizada.
+  app.get('/android-version', async () => ({ latest: await latestAndroidVersion(cfg.apkUrl), url: cfg.apkUrl ?? null }));
 
   app.get('/config', async () => ({ googleClientId: cfg.googleClientId ?? null, demo: cfg.allowDemoData, ai: !!cfg.anthropicApiKey, billing: !!cfg.billing, apkUrl: cfg.apkUrl ?? null }));
 }
