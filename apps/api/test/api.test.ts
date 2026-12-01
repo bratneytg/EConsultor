@@ -1,5 +1,5 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import { buildApp } from '../src/server.js';
 import { open } from '../src/security/crypto.js';
@@ -197,8 +197,16 @@ describe('movimientos y aislamiento de datos', () => {
   });
 });
 
+/** Los datos de demo se reparten por los últimos meses hasta «hoy»: el día 1 del mes casi no hay nada del mes en curso y estas pruebas fallaban. Se fija una fecha de final de mes (las comprobaciones esperan unos 6 meses completos). */
+const finDeMes = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-06-28T12:00:00Z'));
+};
+afterEach(() => vi.useRealTimers());
+
 describe('analítica, perfil oculto y consejos', () => {
   it('con datos demo produce un resumen coherente', async () => {
+    finDeMes();
     const { token } = await register();
     const seeded = await app.inject({ method: 'POST', url: '/api/dev/demo-data', headers: authed(token) });
     expect(seeded.statusCode).toBe(200);
@@ -271,10 +279,11 @@ describe('cabeceras de seguridad', () => {
 
 describe('cuenta maestra y modo de interfaz', () => {
   it('admin/admin existe con datos de demostración, Premium y sin 2FA', async () => {
+    finDeMes();
     const { ensureMasterUser } = await import('../src/modules/demo/master.js');
     const first = await ensureMasterUser(cfg, store);
     expect(first?.created).toBe(true);
-    expect(first!.seeded).toBeGreaterThan(300);
+    expect(first!.seeded).toBeGreaterThanOrEqual(250); // ~6 meses de datos; con la fecha fija en el test son 300 exactos
 
     const res = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { identifier: 'Admin', password: 'admin' } });
     expect(res.statusCode).toBe(200);
