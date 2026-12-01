@@ -221,7 +221,44 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun captureSetup(baseUrl: String, token: String) {
             if (!token.startsWith("ecp_") || token.length > 80) return
-            Capture.setup(this@MainActivity, token)
+            Capture.setup(this@MainActivity, baseUrl, token)
+        }
+
+        /** Marca que esta versión de la app trae el diagnóstico y las pruebas de la captura. */
+        @JavascriptInterface
+        fun captureVersion(): Int = 2
+
+        /** Envía un aviso de prueba directo al servidor (teléfono → servidor). */
+        @JavascriptInterface
+        fun captureSendTest() = Capture.sendTest(this@MainActivity)
+
+        /** Publica un aviso de prueba que el servicio de lectura debe recibir (permiso → servicio → servidor). */
+        @JavascriptInterface
+        fun captureSelfTest(): Boolean = Capture.selfTest(this@MainActivity)
+
+        /** Pide a Android que vuelva a conectar el servicio de lectura y vacía la cola. */
+        @JavascriptInterface
+        fun captureRebind() { Capture.rebind(this@MainActivity); Capture.flush(this@MainActivity) }
+
+        /** Información de la app en los ajustes de Android (desde ahí se puede «Permitir ajustes restringidos»). */
+        @JavascriptInterface
+        fun openAppSettings() {
+            runOnUiThread {
+                try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                catch (_: Exception) { Toast.makeText(this@MainActivity, "Ajustes → Aplicaciones → EConsultor", Toast.LENGTH_LONG).show() }
+            }
+        }
+
+        /** Pide dejar la app sin restricciones de batería (para que Android no corte el servicio de lectura). */
+        @JavascriptInterface
+        fun openBatterySettings() {
+            runOnUiThread {
+                try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                catch (_: Exception) {
+                    try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    catch (_: Exception) { Toast.makeText(this@MainActivity, "Ajustes → Aplicaciones → EConsultor → Batería", Toast.LENGTH_LONG).show() }
+                }
+            }
         }
 
         @JavascriptInterface
@@ -243,8 +280,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun openNotificationAccess() {
             runOnUiThread {
-                try { startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                catch (_: Exception) { Toast.makeText(this@MainActivity, "Ajustes → Notificaciones → Acceso a notificaciones", Toast.LENGTH_LONG).show() }
+                // Android 11+ abre directamente la ficha de EConsultor; si no, la lista general de accesos.
+                val detail = if (Build.VERSION.SDK_INT >= 30)
+                    Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, android.content.ComponentName(this@MainActivity, NotificationCaptureService::class.java).flattenToString())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                else null
+                try { startActivity(detail ?: throw IllegalStateException()) }
+                catch (_: Exception) {
+                    try { startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    catch (_: Exception) { Toast.makeText(this@MainActivity, "Ajustes → Notificaciones → Acceso a notificaciones", Toast.LENGTH_LONG).show() }
+                }
             }
         }
 

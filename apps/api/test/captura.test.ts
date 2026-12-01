@@ -255,3 +255,42 @@ describe('avisos de banco con formatos mínimos', () => {
     expect(parseNotification({ app: 'de.number26.android', title: 'REWE', text: '€12.50' })).toBe('no_cue');
   });
 });
+
+describe('avisos reales de N26 y Google Wallet', () => {
+  const n26 = 'de.number26.android';
+  it('el importe solo en el título, sin texto', () => {
+    expect(parseNotification({ app: n26, title: 'Du hast 15,00 € von Max Mustermann erhalten', text: '' })).toMatchObject({ type: 'income', amountMinor: 1500, merchant: 'Max Mustermann' });
+  });
+  it('importe con signo y comercio tras un punto medio', () => {
+    expect(parseNotification({ app: n26, title: 'Neue Transaktion', text: '- 45,00 € · Amazon' })).toMatchObject({ type: 'expense', amountMinor: 4500, merchant: 'Amazon' });
+  });
+  it('Google Wallet con el nombre del banco junto a la tarjeta no se cuela en el comercio', () => {
+    expect(parseNotification({ app: 'com.google.android.apps.walletnfcrel', title: 'Google Wallet', text: '€12.50 at Lidl with N26 Mastercard' })).toMatchObject({ type: 'expense', amountMinor: 1250, merchant: 'Lidl' });
+    expect(parseNotification({ app: 'com.google.android.apps.walletnfcrel', title: 'Lidl', text: '12,50 € mit Mastercard •••• 1234' })).toMatchObject({ type: 'expense', amountMinor: 1250, merchant: 'Lidl' });
+  });
+  it('una retirada de efectivo es un gasto', () => {
+    expect(parseNotification({ app: n26, title: 'Cash26', text: 'Du hast 50 € abgehoben' })).toMatchObject({ type: 'expense', amountMinor: 5000 });
+  });
+});
+
+describe('aviso de prueba desde el teléfono', () => {
+  it('va a pendientes marcado como prueba, no se guarda como pago y aceptarlo solo lo quita', async () => {
+    const { h, token } = await setup('auto');
+    const r = await send(token, { source: 'notification', app: 'app.econsultor', title: 'Café de prueba', text: 'Has pagado 3,50 € en Café de prueba', test: true, id: 'tprueba1' });
+    expect(json(r)).toEqual({ ok: true, status: 'pending' });
+    const i = await info(h);
+    expect(i.items).toHaveLength(1);
+    expect(i.items[0].test).toBe(true);
+    expect(await txs(h)).toHaveLength(0);
+    await app.inject({ method: 'POST', url: `/api/capture/items/${i.items[0].id}/accept`, headers: h, payload: {} });
+    expect(await txs(h)).toHaveLength(0);
+    expect((await info(h)).items).toHaveLength(0);
+  });
+  it('un aviso real con el mismo texto después no se toma por repetido de la prueba', async () => {
+    const { token, h } = await setup('auto');
+    await send(token, { source: 'notification', title: 'Café de prueba', text: 'Has pagado 3,50 € en Café de prueba', test: true });
+    const r = await send(token, { source: 'notification', title: 'Café de prueba', text: 'Has pagado 3,50 € en Café de prueba' });
+    expect(json(r).status).toBe('added');
+    expect(await txs(h)).toHaveLength(1);
+  });
+});

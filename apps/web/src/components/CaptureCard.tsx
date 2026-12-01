@@ -1,10 +1,10 @@
 import type { CaptureInfo, CaptureMode } from '@econsultor/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../lib/api';
 import { dayShort } from '../lib/format';
 import { t, tk } from '../lib/i18n';
-import { captureApps, captureDisable, captureSetApps, captureSetup, captureStatus, captureSupported, isAndroidApp, openNotificationAccess, type CaptureApp, type NativeCaptureStatus } from '../lib/native';
+import { captureApps, captureDisable, captureRebind, captureSelfTest, captureSendTest, captureSetApps, captureSetup, captureStatus, captureSupported, captureV2, isAndroidApp, openAppSettings, openBatterySettings, openNotificationAccess, type CaptureApp, type NativeCaptureStatus } from '../lib/native';
 import { useCapture } from '../lib/queries';
 import { Card } from './ui';
 import { Icon } from './Icon';
@@ -36,15 +36,27 @@ function CopyLine({ value, label }: { value: string; label: string }) {
 /** Qué ha pasado con el último aviso de banco que Android nos ha entregado. */
 function lastText(n: NativeCaptureStatus): string {
   const l = n.last;
-  if (!l || !l.outcome || !l.at) return t('Aún no he leído ningún aviso de tus apps de banco. Haz un pago pequeño y mira aquí qué pasa.');
+  if (!l || !l.outcome || !l.at) return t('Aún no he leído ningún aviso de tus apps de banco. Haz un pago pequeño o pulsa «Probar la lectura» y mira aquí qué pasa.');
   const when = new Date(l.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   const day = new Date(l.at).toDateString() === new Date().toDateString() ? '' : ` ${dayShort(new Date(l.at).toISOString().slice(0, 10))}`;
   const app = l.label ?? '';
   switch (l.outcome) {
     case 'queued': return t('Último aviso leído: {app}, {when}. Enviado a tu servidor.', { app, when: when + day });
-    case 'no_amount': return t('Último aviso leído: {app}, {when}. No traía ningún importe, así que no lo envié.', { app, when: when + day });
+    case 'no_amount': return t('Último aviso leído: {app}, {when}. No traía ninguna cifra, así que no lo envié.', { app, when: when + day });
     case 'not_selected': return t('Último aviso: {app}, {when}. Esa app no está marcada abajo: actívala para que se lea.', { app, when: when + day });
+    case 'not_configured': return t('Último aviso: {app}, {when}. Este teléfono no está vinculado a tu cuenta: vincúlalo en el paso 1.', { app, when: when + day });
     default: return t('Último aviso: {app}, {when}. Era un aviso agrupado o persistente y se descartó.', { app, when: when + day });
+  }
+}
+
+/** Qué hizo tu servidor con el último aviso recibido. */
+function serverText(n: NativeCaptureStatus): string {
+  switch (n.lastStatus) {
+    case 'pending': return t('Tu servidor lo recibió y lo dejó en pagos pendientes.');
+    case 'added': return t('Tu servidor lo recibió y lo añadió a tus movimientos.');
+    case 'duplicate': return t('Tu servidor lo recibió pero ya tenía ese pago, así que no lo repitió.');
+    case 'ignored': return t('Tu servidor lo recibió pero no lo reconoció como un pago: lo verás abajo, en «Avisos que no he entendido».');
+    default: return '';
   }
 }
 
@@ -52,10 +64,25 @@ function lastText(n: NativeCaptureStatus): string {
 function sendProblem(n: NativeCaptureStatus): string {
   const r = n.lastSend ?? '';
   if (!r || /^2\d\d$/.test(r)) return '';
-  if (r === 'net') return t('No he podido conectar con tu servidor. Los avisos esperan en la cola y se reenviarán solos.');
-  if (r === '401') return t('Tu servidor no reconoce el token: genera uno nuevo en esta pantalla.');
+  if (r === 'net') return t('No he podido conectar con tu servidor. Los avisos esperan en la cola y se reenviarán solos cuando haya conexión.');
+  if (r === '401') return t('Tu servidor no reconoce el token de este teléfono: vincúlalo de nuevo en el paso 1.');
   if (r === '404') return t('Tu servidor aún no tiene la captura de pagos: actualízalo a la última versión.');
   return t('Tu servidor respondió con el error {code}. Los avisos esperan en la cola.', { code: r });
+}
+
+/** Un paso de la lista de comprobación: marca verde si está listo, y lo que falta si no. */
+function Step({ ok, title, children }: { ok: boolean; title: string; children?: ReactNode }) {
+  return (
+    <div className="setting" style={{ alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
+        <span aria-hidden="true" style={{ display: 'contents' }}><Icon name={ok ? 'check' : 'dots'} size={18} /></span>
+        <div style={{ minWidth: 0 }}>
+          <b>{title}<span className="sr-only">{ok ? ` — ${t('listo')}` : ` — ${t('pendiente')}`}</span></b>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function CaptureCard() {
@@ -69,17 +96,27 @@ export function CaptureCard() {
   const [apps, setApps] = useState<CaptureApp[]>([]);
   const [nat, setNat] = useState<NativeCaptureStatus | null>(null);
   const canNative = isAndroidApp() && captureSupported();
+  const v2 = canNative && captureV2();
+  const [testMsg, setTestMsg] = useState('');
 
   const setInfo = useCallback((i: CaptureInfo) => qc.setQueryData(['capture'], i), [qc]);
   const readNative = useCallback(() => { setApps(captureApps()); setNat(captureStatus()); }, []);
   useEffect(() => {
     if (!canNative || !data?.enabled) return;
     readNative();
-    // Al volver de los ajustes de Android (donde se da el permiso) se vuelve a mirar.
+    // Al volver de los ajustes de Android (donde se da el permiso) se vuelve a mirar, y mientras esta pantalla está abierta, cada pocos segundos.
     const on = () => document.visibilityState === 'visible' && readNative();
     document.addEventListener('visibilitychange', on);
-    return () => document.removeEventListener('visibilitychange', on);
+    const timer = window.setInterval(on, 3000);
+    return () => { document.removeEventListener('visibilitychange', on); window.clearInterval(timer); };
   }, [canNative, data?.enabled, readNative]);
+
+  // Este teléfono está vinculado cuando guarda un token y es el mismo que tiene la cuenta.
+  const linked = !!nat?.configured && !nat.authFailed && (!data?.tokenHint || nat.tokenHint === data.tokenHint);
+  // Si el token recién creado sigue a la vista (esta sesión), se manda al teléfono sin más.
+  useEffect(() => {
+    if (canNative && token && nat && !linked) { captureSetup(window.location.origin, token); setTimeout(readNative, 300); }
+  }, [canNative, token, nat, linked, readNative]);
 
   const create = async () => {
     setBusy(true); setError('');
@@ -108,6 +145,17 @@ export function CaptureCard() {
       toast(t('Prueba enviada: la tienes en pagos pendientes.'));
       openPending();
     } catch (e) { toast(e instanceof ApiError ? e.message : t('No se pudo completar. Inténtalo de nuevo.')); } finally { setBusy(false); }
+  };
+  const probeNative = (kind: 'read' | 'send') => {
+    setTestMsg('');
+    if (kind === 'read') {
+      if (!captureSelfTest()) { setTestMsg(t('Android no deja a EConsultor publicar avisos. Activa las notificaciones de la app en Ajustes → Aplicaciones → EConsultor → Notificaciones y vuelve a probar.')); return; }
+      setTestMsg(t('Prueba lanzada: en unos segundos verás aquí si el servicio la ha leído y qué hizo tu servidor.'));
+    } else {
+      captureSendTest();
+      setTestMsg(t('Prueba enviada: en unos segundos verás aquí la respuesta de tu servidor.'));
+    }
+    for (const ms of [1500, 4000, 8000]) setTimeout(() => { readNative(); void qc.invalidateQueries({ queryKey: ['capture'] }); }, ms);
   };
   const dropIgnored = async (id: string) => setInfo(await api<CaptureInfo>(`/capture/ignored/${id}`, { method: 'DELETE' }));
   const toggleApp = (pkg: string) => {
@@ -176,30 +224,91 @@ export function CaptureCard() {
       </Card>
 
       {data.enabled && canNative && (
-        <Card title={t('Android: avisos del banco y de Google Wallet')} subtitle={t('EConsultor lee solo las notificaciones de las apps que marques aquí.')}>
-          {nat && !nat.access ? (
+        <Card title={t('Android: avisos del banco y de Google Wallet')} subtitle={t('EConsultor lee solo las notificaciones de las apps que marques aquí. Sigue los pasos en orden: cada uno se marca solo cuando está listo.')}>
+          {!v2 && (
+            <div className="notice" role="alert" style={{ marginBottom: 12 }}>
+              <b>{t('Tu app de Android está desactualizada')}</b>
+              <p style={{ margin: '4px 0 0' }}>{t('Esta versión no trae las correcciones ni el diagnóstico de la captura. Descarga e instala la última (Ajustes → App para Android → Descargar); se instala encima sin perder nada.')}</p>
+            </div>
+          )}
+          <Step ok={linked} title={t('1. Vincular este teléfono a tu cuenta')}>
+            {linked ? <p>{t('Vinculado. Servidor: {url}.', { url: nat?.base ?? window.location.origin })}</p> : (
+              <>
+                <p>{nat?.authFailed
+                  ? t('Tu servidor rechazó el token de este teléfono (se generó otro o se desactivó la captura). Vincúlalo de nuevo.')
+                  : nat?.configured ? t('Este teléfono guarda un token antiguo que no es el de tu cuenta. Vincúlalo de nuevo.')
+                  : t('Este teléfono todavía no tiene el token de tu cuenta, así que no envía nada. Vincúlalo para empezar.')}</p>
+                <p className="hint">{t('Se crea un token nuevo: el anterior (por ejemplo el del Atajo del iPhone) dejará de funcionar.')}</p>
+                <button className="btn btn-primary" disabled={busy} onClick={create}>{t('Vincular este teléfono')}</button>
+              </>
+            )}
+          </Step>
+          <Step ok={!!nat?.access} title={t('2. Permiso de acceso a las notificaciones')}>
+            {nat?.access ? <p>{t('Concedido.')}</p> : (
+              <>
+                <p>{t('En la pantalla que se abre, activa «Acceso a notificaciones» para EConsultor.')}</p>
+                <p className="hint">{t('Si el interruptor sale en gris o avisa de «ajuste restringido» (pasa con apps instaladas fuera de Google Play): pulsa «Info de la app», menú ⋮ arriba a la derecha → «Permitir ajustes restringidos», y vuelve a activarlo.')}</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button className="btn btn-primary" onClick={openNotificationAccess}>{t('Dar acceso a las notificaciones')}</button>
+                  <button className="btn" onClick={openAppSettings}>{t('Info de la app')}</button>
+                </div>
+              </>
+            )}
+          </Step>
+          {v2 && (
+            <Step ok={!!nat?.access && !!nat?.connected} title={t('3. Servicio de lectura conectado')}>
+              {nat?.access && nat.connected ? <p>{t('Android tiene el servicio conectado y entrega avisos.')}</p> : !nat?.access ? <p>{t('Se conectará en cuanto des el permiso.')}</p> : (
+                <>
+                  <p>{t('Tienes el permiso, pero Android no ha conectado el servicio (a veces pasa tras instalar una versión nueva). Pulsa «Reconectar»; si sigue igual, desactiva y vuelve a activar el acceso a notificaciones.')}</p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" onClick={() => { captureRebind(); setTimeout(readNative, 1500); }}>{t('Reconectar')}</button>
+                    <button className="btn" onClick={openNotificationAccess}>{t('Abrir el permiso')}</button>
+                  </div>
+                </>
+              )}
+            </Step>
+          )}
+          <Step ok={(nat?.apps ?? apps.filter((a) => a.on).length) > 0} title={t('4. Elegir las apps que se leen')}>
+            {apps.length === 0 ? <p>{t('No he encontrado apps de bancos en este teléfono. Si usas Google Wallet o tu banco, haz un pago pequeño: la app aparecerá aquí.')}</p> : apps.map((a) => (
+              <div className="app-row" key={a.pkg}>
+                <div><b>{a.label}</b>{!a.known && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t('Otra app: actívala solo si es de un banco o de pagos.')}</p>}</div>
+                <button type="button" role="switch" aria-checked={a.on} aria-label={t('Leer avisos de {name}', { name: a.label })} className="switch" onClick={() => toggleApp(a.pkg)} />
+              </div>
+            ))}
+          </Step>
+          {v2 && (
+            <Step ok={!!nat?.battery} title={t('5. Batería sin restricciones (recomendado)')}>
+              {nat?.battery ? <p>{t('Hecho: Android no cortará la lectura para ahorrar batería.')}</p> : (
+                <>
+                  <p>{t('Muchos móviles paran las apps que no usas y los avisos dejan de llegar. Permite que EConsultor funcione sin restricciones de batería.')}</p>
+                  <button className="btn" onClick={openBatterySettings}>{t('Quitar restricciones de batería')}</button>
+                </>
+              )}
+            </Step>
+          )}
+
+          <div className="notice" role="status" style={{ margin: '12px 0 8px' }}>
+            <b>{t('Estado de la captura')}</b>
+            {nat ? (
+              <>
+                <p style={{ margin: '4px 0 0' }}>{t('Enviados: {sent}. En cola sin conexión: {queued}.', { sent: nat.sent, queued: nat.queued })}</p>
+                {v2 && nat.access && (nat.heard ?? 0) === 0 && <p style={{ margin: '4px 0 0' }}>{t('Android aún no ha entregado ningún aviso a la app. Si ya diste el permiso, desactívalo y vuélvelo a activar, y revisa el paso 5.')}</p>}
+                {v2 && (nat.heard ?? 0) > 0 && nat.heardAt ? <p style={{ margin: '4px 0 0' }}>{t('Android ha entregado {n} avisos a la app; el último a las {when}.', { n: nat.heard ?? 0, when: new Date(nat.heardAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) })}</p> : null}
+                {nat.configured && <p style={{ margin: '4px 0 0' }}>{lastText(nat)} {serverText(nat)}</p>}
+                {sendProblem(nat) && <p style={{ margin: '4px 0 0' }}>{sendProblem(nat)}</p>}
+              </>
+            ) : <p style={{ margin: '4px 0 0' }}>{t('No consigo leer el estado de la app.')}</p>}
+          </div>
+          {v2 && (
             <>
-              <p className="muted" style={{ marginTop: 0 }}>{t('Falta un permiso: en la pantalla que se abre, busca EConsultor y activa «Acceso a notificaciones». Es el permiso de Android para leer avisos.')}</p>
-              <button className="btn btn-primary" onClick={openNotificationAccess}>{t('Dar acceso a las notificaciones')}</button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn btn-primary" disabled={!linked || !nat?.access} onClick={() => probeNative('read')}>{t('Probar la lectura')}</button>
+                <button className="btn" disabled={!linked} onClick={() => probeNative('send')}>{t('Probar solo el envío')}</button>
+              </div>
+              {testMsg && <p className="hint" role="status">{testMsg}</p>}
+              <p className="hint">{t('«Probar la lectura» publica un aviso de ejemplo y comprueba todo el camino: permiso, servicio y servidor. «Probar solo el envío» comprueba solo el teléfono y el servidor. Las pruebas aparecen en pagos pendientes marcadas como prueba y no se guardan como movimientos.')}</p>
             </>
-          ) : (
-            <p className="muted" style={{ marginTop: 0 }}>{nat ? t('Acceso concedido. Enviados: {sent}. En cola sin conexión: {queued}.', { sent: nat.sent, queued: nat.queued }) : ''}</p>
           )}
-          {nat && nat.configured && (
-            <div className="notice" role="status" style={{ margin: '8px 0 12px' }}>
-              <b>{t('Estado de la captura')}</b>
-              <p style={{ margin: '4px 0 0' }}>{lastText(nat)}</p>
-              {sendProblem(nat) && <p style={{ margin: '4px 0 0' }}>{sendProblem(nat)}</p>}
-            </div>
-          )}
-          <p className="hint" style={{ marginTop: 0 }}>{t('Si el interruptor de «Acceso a notificaciones» sale en gris o avisa de «ajuste restringido» (pasa con apps instaladas fuera de Google Play): Ajustes del móvil → Aplicaciones → EConsultor → menú ⋮ → «Permitir ajustes restringidos», y vuelve a activarlo.')}</p>
-          <p className="hint">{t('Si los avisos llegan tarde o a veces no llegan, en Ajustes → Aplicaciones → EConsultor → Batería elige «Sin restricciones».')}</p>
-          {apps.length === 0 ? <p className="muted">{t('No he encontrado apps de bancos en este teléfono.')}</p> : apps.map((a) => (
-            <div className="app-row" key={a.pkg}>
-              <div><b>{a.label}</b>{!a.known && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t('Otra app: actívala solo si es de un banco o de pagos.')}</p>}</div>
-              <button type="button" role="switch" aria-checked={a.on} aria-label={t('Leer avisos de {name}', { name: a.label })} className="switch" onClick={() => toggleApp(a.pkg)} />
-            </div>
-          ))}
         </Card>
       )}
 

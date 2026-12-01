@@ -20,8 +20,8 @@ export async function captureRoutes(app: FastifyInstance): Promise<void> {
     const token = (bearer ?? body.token ?? '').trim();
     const user = token.startsWith(TOKEN_PREFIX) ? await userForToken(store, token) : undefined;
     if (!user) throw unauthorized('Token de captura no válido', 'bad_capture_token');
-    const { token: _t, ...input } = body;
-    const r = await ingest(cfg, store, user.id, input);
+    const { token: _t, test, ...input } = body;
+    const r = await ingest(cfg, store, user.id, input, test ? { test: true } : {});
     // Nada de datos en la respuesta: si alguien viera el token, solo podría añadir avisos, nunca leer.
     return reply.code(r.status === 'limit' ? 429 : 200).send({ ok: r.status !== 'limit', status: r.status });
   });

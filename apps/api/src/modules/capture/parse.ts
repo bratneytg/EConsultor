@@ -33,7 +33,7 @@ export function parseAmountMinor(raw: string): number | null {
 }
 
 // ── Verbos: quién paga a quién ──
-const SPEND = /\b(bezahlt|ausgegeben|zahlungsvorgang|zahlung|kartenzahlung|abbuchung|abgebucht|lastschrift|belastet|belastung|kauf|einkauf|ueberweisung gesendet|gesendet|paid|spent|payment|purchase|charged|debit|debited|sent|withdrawal|withdrawn|card payment|you paid|compra|pago|cargo|cargado|has pagado|has gastado|adeudo|retirada|domiciliacion|recibo|transferencia enviada|pagamento|acquisto|addebito|addebitato|hai speso|hai pagato|prelievo|bonifico inviato)\b/;
+const SPEND = /\b(bezahlt|ausgegeben|zahlungsvorgang|zahlung|kartenzahlung|abbuchung|abgebucht|lastschrift|belastet|belastung|kauf|einkauf|ueberweisung gesendet|gesendet|paid|spent|payment|purchase|charged|debit|debited|sent|withdrawal|withdrawn|card payment|you paid|compra|pago|cargo|cargado|has pagado|has gastado|adeudo|retirada|retirado|dispuesto|domiciliacion|recibo|transferencia enviada|pagamento|acquisto|addebito|addebitato|hai speso|hai pagato|prelievo|prelevato|abgehoben|withdrew|bonifico inviato)\b/;
 const INCOME = /\b(erhalten|zurueckerhalten|erstattung|erstattet|eingegangen|gutschrift|gutgeschrieben|eingang|geldeingang|received|deposit|deposited|credited|refund|refunded|incoming|got paid|ingreso|ingresado|has recibido|abono|abonado|transferencia recibida|nomina|devolucion|reembolso|accredito|accreditato|hai ricevuto|bonifico ricevuto|stipendio|rimborso)\b/;
 // Sustantivos sueltos («Zahlung», «Pago»): no deciden por sí solos si entra o sale dinero.
 const WEAK_SPEND = /^(zahlung|zahlung|payment|pago|pagamento|cargo|kauf|compra|purchase|acquisto|einkauf|sent|gesendet)$/;
@@ -83,13 +83,13 @@ const GENERIC_TITLE = /^(?:\W*)(zahlung|payment|pago|pagamento|transaktion|trans
 function cleanMerchant(s: string): string {
   return s
     .replace(/\s+(?:über|ueber|für|fuer|over|for|por|per)\s+[-−–+]?\s*[€$£\d].*$/i, '')
-    .replace(/\b(?:mit|with|con|using|via|per|durch|tramite)\s+(?:der\s+|deiner\s+|tu\s+|tua\s+|your\s+|la\s+)?(?:karte|card|tarjeta|carta|girocard|visa|mastercard|apple pay|google pay|wallet)\b.*$/i, '')
+    .replace(/\b(?:mit|with|con|using|via|per|durch|tramite)\s+(?:der\s+|deiner\s+|tu\s+|tua\s+|your\s+|la\s+)?(?:[A-Za-z0-9]+\s+)?(?:karte|card|tarjeta|carta|girocard|visa|mastercard|apple pay|google pay|wallet)\b.*$/i, '')
     .replace(/\b(?:am|on|el|il|den|le)\s+\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b.*$/i, '')
     .replace(/\s*\([^)]*\)\s*$/g, '')
     .replace(/\s*[-−–+]?\s*\d[\d.,]*\s*(?:€|eur|usd|\$|£)\s*$/i, '')
     .replace(/[•*·]{2,}\s*\d{2,4}/g, '')
     .replace(/\s{2,}/g, ' ')
-    .replace(/^[\s"'«„“:-]+|[\s"'»“”.,;:!?-]+$/g, '')
+    .replace(/^[\s"'«„“:·•|-]+|[\s"'»“”.,;:!?-]+$/g, '')
     .slice(0, 80)
     .trim();
 }

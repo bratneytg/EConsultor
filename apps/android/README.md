@@ -27,3 +27,14 @@ El APK se firma con la clave de instalación personal de `signing/econsultor-sid
 `MainActivity` (WebView que solo navega por el dominio de tu servidor; todo lo demás se abre en el navegador) + `Reminders`/`ReminderReceiver`/`BootReceiver` (AlarmManager). La web habla con la app mediante `window.EConsultorAndroid` (`apps/web/src/lib/native.ts`): `setReminder`, `saveTextFile`, `saveBinaryFile` (PDF), `setBars`, `appVersion`. Requiere Android 8+.
 
 > Nota: este código se escribió sin poder compilar en el entorno de desarrollo (sin Android SDK); la primera compilación en GitHub es la que lo valida.
+
+## Captura de pagos: diagnóstico
+
+En Ajustes → Captura automática de pagos, la tarjeta de Android es una lista de pasos que se marcan solos:
+vincular el teléfono (token de la cuenta), permiso de acceso a notificaciones, servicio conectado, apps elegidas y batería.
+«Probar la lectura» publica un aviso de ejemplo de la propia app y comprueba todo el camino; «Probar solo el envío»
+comprueba teléfono → servidor. Ambos crean un pendiente marcado como prueba (nunca un movimiento).
+
+- Los avisos que no se pueden enviar quedan en cola y se reintentan con un trabajo del sistema en cuanto hay red.
+- Si el servidor responde 401, el token se marca como rechazado y la cola se conserva hasta volver a vincular el teléfono.
+- En Android 13+ las apps instaladas fuera de Google Play necesitan «Permitir ajustes restringidos» (Info de la app → ⋮) antes de poder activar el acceso a notificaciones.

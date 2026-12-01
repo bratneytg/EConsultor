@@ -41,6 +41,8 @@ export const captureInput = z.object({
   at: z.union([z.string().max(40), z.number()]).optional(),
   /** Identificador que genera el móvil: si reintenta el envío, no se duplica. */
   id: z.string().max(80).optional(),
+  /** Aviso de prueba lanzado desde el teléfono: va a pendientes marcado como prueba y no se guarda como pago. */
+  test: z.boolean().optional(),
 });
 export type CaptureInput = z.infer<typeof captureInput>;
 export type CaptureStatus = 'added' | 'pending' | 'duplicate' | 'ignored' | 'limit';
@@ -197,7 +199,8 @@ export async function ingest(cfg: Config, store: Store, userId: string, inp: Cap
       await store.users.update(user);
       return { status: 'duplicate' };
     }
-    st.recent.push({ fp, at: nowMs });
+    // Una prueba no deja huella: si no, el primer pago real igual se tomaría por repetido.
+    if (!opts.test) st.recent.push({ fp, at: nowMs });
     if (clientKey) st.recent.push({ fp: clientKey, at: nowMs });
 
     const currency = r.currency ?? user.currency;

@@ -28,6 +28,15 @@ interface AndroidBridge {
   captureStatus?(): string;
   openNotificationAccess?(): void;
   captureDisable?(): void;
+  /** 2 = trae diagnóstico, pruebas y reenvío automático. Las versiones antiguas no tienen esta función. */
+  captureVersion?(): number;
+  /** Aviso de prueba directo al servidor (sin pasar por Android). */
+  captureSendTest?(): void;
+  /** Aviso de prueba que debe leer el servicio de notificaciones. false si Android no deja publicarlo. */
+  captureSelfTest?(): boolean;
+  captureRebind?(): void;
+  openAppSettings?(): void;
+  openBatterySettings?(): void;
 }
 declare global {
   interface Window { EConsultorAndroid?: AndroidBridge; __ecBio?: (cb: string, ok: boolean, data: string) => void }
@@ -130,10 +139,26 @@ export const nativeBiometricLogin = (tx: BioText): Promise<string> => call((cb) 
 export interface CaptureApp { pkg: string; label: string; on: boolean; known: boolean }
 export interface NativeCaptureStatus {
   access: boolean; configured: boolean; queued: number; sent: number;
+  /** El servidor rechazó el token de este teléfono (401): hay que vincularlo de nuevo. */
+  authFailed?: boolean;
+  /** Últimas 4 letras del token guardado en el teléfono, para compararlas con el de la cuenta. */
+  tokenHint?: string;
+  /** Servidor al que envía este teléfono. */
+  base?: string;
+  /** El servicio de lectura está conectado ahora mismo y desde cuándo. */
+  connected?: boolean; connectedAt?: number;
+  /** Cuántos avisos (de cualquier app) ha entregado Android al servicio y cuándo fue el último; no se guarda su contenido. */
+  heard?: number; heardAt?: number;
+  /** Apps marcadas para leer. */
+  apps?: number;
+  /** La app está libre de restricciones de batería. */
+  battery?: boolean;
   /** Último aviso de una app de banco entregado por Android y qué pasó con él. */
-  last?: { pkg?: string; label?: string; at?: number; outcome?: 'queued' | 'no_amount' | 'not_selected' | 'filtered' };
+  last?: { pkg?: string; label?: string; at?: number; outcome?: 'queued' | 'no_amount' | 'not_selected' | 'filtered' | 'not_configured' };
   /** Resultado del último intento de envío al servidor: código HTTP o «net». */
   lastSend?: string; lastSendAt?: number;
+  /** Lo que hizo el servidor con el último aviso: added, pending, ignored, duplicate… */
+  lastStatus?: string;
 }
 
 /** ¿Esta versión de la app puede leer notificaciones de pago? */
@@ -148,3 +173,11 @@ export function captureStatus(): NativeCaptureStatus | null {
 }
 export function openNotificationAccess(): void { try { native()?.openNotificationAccess?.(); } catch { /* sin puente */ } }
 export function captureDisable(): void { try { native()?.captureDisable?.(); } catch { /* sin puente */ } }
+
+/** ¿Esta versión de la app trae el diagnóstico y las pruebas? */
+export const captureV2 = (): boolean => typeof native()?.captureVersion === 'function';
+export function captureSendTest(): void { try { native()?.captureSendTest?.(); } catch { /* sin puente */ } }
+export function captureSelfTest(): boolean { try { return native()?.captureSelfTest?.() ?? false; } catch { return false; } }
+export function captureRebind(): void { try { native()?.captureRebind?.(); } catch { /* sin puente */ } }
+export function openAppSettings(): void { try { native()?.openAppSettings?.(); } catch { /* sin puente */ } }
+export function openBatterySettings(): void { try { native()?.openBatterySettings?.(); } catch { /* sin puente */ } }

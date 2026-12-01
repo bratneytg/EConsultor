@@ -8,5 +8,6 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Reminders.schedule(context)
+        if (Capture.configured(context)) { Capture.rebind(context); Capture.flush(context) }
     }
 }
