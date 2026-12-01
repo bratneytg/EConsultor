@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { CATEGORIES, categoryPrefsInput, isoDate, monthStr, registerCategories, settingsInput, transactionInput, type CustomCategory, type Transaction } from '@econsultor/shared';
 import { addDays, monthOf, todayIn } from '../lib/dates.js';
@@ -36,6 +36,9 @@ const listQuery = z.object({
 export async function dataRoutes(app: FastifyInstance): Promise<void> {
   const { store, cfg } = app;
   const auth = { preHandler: app.requireAuth };
+  /** Deja un evento en el registro de actividad (lo lee el panel del servidor). */
+  const audit = (req: FastifyRequest, type: string, userId: string, detail?: string) =>
+    store.audit.append({ id: randomUUID(), userId, type, at: new Date().toISOString(), ip: req.ip, detail });
 
   // ───────── Perfil de cuenta ─────────
   app.get('/me', auth, async (req) => toPublicUser(req.user, cfg.premiumForAll));
@@ -68,6 +71,7 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
   app.get('/me/export', auth, async (req, reply) => {
     await syncRecurring(store, req.user);
     const txs = await store.transactions.list(req.user.id);
+    await audit(req, 'data_exported', req.user.id, `${txs.length} movimientos`);
     reply.header('content-disposition', 'attachment; filename="econsultor-export.json"');
     return { exportedAt: new Date().toISOString(), user: toPublicUser(req.user, cfg.premiumForAll), recurring: req.user.recurring ?? [], transactions: txs };
   });
@@ -83,19 +87,25 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
     if (cfg.billing && u.billing?.subscriptionId && isActiveStatus(u.billing.status)) {
       try { await cancelSubscription(cfg.billing, u.billing.subscriptionId); } catch { throw new AppError(502, 'stripe_error', 'No hemos podido cancelar tu suscripción. Inténtalo de nuevo en un momento; no se ha borrado nada.'); }
     }
+    const plan = effectivePlan(cfg, u);
+    const movimientos = (await store.transactions.list(u.id)).length;
     await store.transactions.deleteAllForUser(u.id);
     for (const s of await store.push.forUser(u.id)) await store.push.remove(u.id, s.endpoint);
     await store.sessions.revokeAllForUser(u.id);
     await store.reports.deleteForUser(u.id);
     await store.users.delete(u.id);
     clearAdviceCache(u.id);
+    // Queda constancia para el panel SIN el correo ni el nombre (la cuenta ya no existe): solo un identificador corto, el plan y cuántos movimientos había.
+    await audit(req, 'account_deleted', u.id, `id ${u.id.slice(0, 8)} · plan ${plan} · ${movimientos} movimientos`);
     reply.clearCookie('econ_rt', { path: '/api/auth' });
     return { ok: true };
   });
 
   app.delete('/me/data', auth, async (req) => {
+    const movimientos = (await store.transactions.list(req.user.id)).length;
     await store.transactions.deleteAllForUser(req.user.id);
     clearAdviceCache(req.user.id);
+    await audit(req, 'data_deleted', req.user.id, `${movimientos} movimientos`);
     return { ok: true };
   });
 

@@ -17,7 +17,7 @@
   --muted: #66727e;
   --line: #d8dee4;
   --accent: #1d5fb0;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #8a5cd6;
   --good: #0ca30c; --warn: #fab219; --bad: #d03b3b;
   --good-ink: #006300; --bad-ink: #a82828; --warn-ink: #7a5200;
   --none: #c9d1d8;
@@ -34,7 +34,7 @@
   --muted: #92a0ad;
   --line: #2b343d;
   --accent: #6da7ec;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #a47ce8;
   --good: #0ca30c; --warn: #fab219; --bad: #e0504f;
   --good-ink: #5fd35f; --bad-ink: #ff8a88; --warn-ink: #f2c25a;
   --none: #3a444e;
@@ -44,7 +44,7 @@
     color-scheme: dark;
     --bg: #0f1317; --surface: #1b2128; --sunken: #151a20; --ink: #e8edf2; --ink-2: #b5c0cb; --muted: #92a0ad;
     --line: #2b343d; --accent: #6da7ec;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #a47ce8;
     --good: #0ca30c; --warn: #fab219; --bad: #e0504f;
     --good-ink: #5fd35f; --bad-ink: #ff8a88; --warn-ink: #f2c25a; --none: #3a444e;
   }
@@ -62,7 +62,7 @@ a { color: var(--accent); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .muted { color: var(--muted); }
 
-.b1 { background: var(--s1); } .b2 { background: var(--s2); } .b3 { background: var(--s3); } .b4 { background: var(--s4); }
+.b1 { background: var(--s1); } .b2 { background: var(--s2); } .b3 { background: var(--s3); } .b4 { background: var(--s4); } .b5 { background: var(--s5); }
 .f-good { fill: var(--good); } .f-warn { fill: var(--warn); } .s-warn { stroke: var(--warn); } .f-bad { fill: var(--bad); }
 rect.k-good, i.k-good { fill: var(--good); background: var(--good); } rect.k-warn, i.k-warn { fill: var(--warn); background: var(--warn); }
 rect.k-bad, i.k-bad { fill: var(--bad); background: var(--bad); } rect.k-none, i.k-none { fill: var(--none); background: var(--none); }
@@ -150,8 +150,8 @@ dl.datos dd { margin: 0; overflow-wrap: anywhere; }
 .rej { stroke: var(--line); stroke-width: 1; }
 .cruz { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
 .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.l1 { stroke: var(--s1); } .l2 { stroke: var(--s2); } .l3 { stroke: var(--s3); } .l4 { stroke: var(--s4); }
-.c1 { fill: var(--s1); } .c2 { fill: var(--s2); } .c3 { fill: var(--s3); } .c4 { fill: var(--s4); }
+.l1 { stroke: var(--s1); } .l2 { stroke: var(--s2); } .l3 { stroke: var(--s3); } .l4 { stroke: var(--s4); } .l5 { stroke: var(--s5); }
+.c1 { fill: var(--s1); } .c2 { fill: var(--s2); } .c3 { fill: var(--s3); } .c4 { fill: var(--s4); } .c5 { fill: var(--s5); }
 .seg { stroke: var(--surface); stroke-width: 2; }
 .punto { stroke: var(--surface); stroke-width: 2; }
 .publicados { display: grid; gap: 10px; margin-top: 12px; } .pub { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
@@ -617,6 +617,7 @@ function vResumen(d) {
       <div class="tira">
         <div><div class="et">Cuentas</div><div class="vl num">${b ? nf.format(b.cuentas) : '—'}</div><div class="sb">${b ? `${b.depago} de pago · ${b.conDosPasos} con 2FA` : ''}</div></div>
         <div><div class="et">Movimientos</div><div class="vl num">${b ? nf.format(b.movimientos) : '—'}</div><div class="sb">${d.movimientos?.hoy != null ? `${d.movimientos.hoy} añadidos hoy` : ''}</div></div>
+        <div><div class="et">Cuentas cerradas (30 días)</div><div class="vl num">${b ? nf.format(b.cuentasCerradas30d) : '—'}</div><div class="sb">${b ? `${plural(b.datosBorrados30d, 'persona borró', 'personas borraron')} sus datos` : ''}</div></div>
         <div><div class="et">Sesiones abiertas</div><div class="vl num">${b ? nf.format(b.sesionesActivas) : '—'}</div><div class="sb">con sesión iniciada</div></div>
         <div><div class="et">Disco</div><div class="vl num">${raiz ? `${raiz.pct} %` : '—'}</div><div class="sb">${raiz ? `${bytes(raiz.usado)} de ${bytes(raiz.total)}` : ''}</div></div>
         <div><div class="et">Memoria</div><div class="vl num">${mem ? `${Math.round(mem.usada_pct)} %` : '—'}</div><div class="sb">${mem ? `${bytes(mem.total - mem.disponible)} de ${bytes(mem.total)}` : ''}</div></div>
@@ -626,14 +627,30 @@ function vResumen(d) {
       ${tablaEventos(d.actividad?.eventos?.slice(0, 8) ?? [])}</section>`;
 }
 
+/* País de una IP: código ISO, 'LAN' (dirección privada) o null (no se sabe). El nombre sale del propio navegador. */
+const nombresPais = (() => { try { return new Intl.DisplayNames(['es'], { type: 'region' }); } catch { return null; } })();
+const bandera = (c) => String.fromCodePoint(...[...c].map((x) => 0x1F1E6 + x.charCodeAt(0) - 65));
+function pais(c) {
+  if (c === 'LAN') return html`<span class="muted" title="Dirección privada o local: si ves esto en cuentas de personas reales, falta activar TRUST_PROXY">Red privada</span>`;
+  if (!c) return html`<span class="muted">Desconocido</span>`;
+  let nombre = c; try { nombre = nombresPais?.of(c) ?? c; } catch { /* código raro */ }
+  return html`<span class="nw" title="${c}">${bandera(c)} ${nombre}</span>`;
+}
+function paisesCuenta(lista) {
+  if (!lista?.length) return html`<span class="muted">—</span>`;
+  const otros = lista.slice(1);
+  return html`${pais(lista[0])}${otros.length ? html` <span class="etiqueta med" title="${otros.map((c) => (c === 'LAN' ? 'Red privada' : (() => { try { return nombresPais?.of(c) ?? c; } catch { return c; } })())).join(', ')}">+${otros.length} más</span>` : ''}`;
+}
+
 function etiquetaEvento(e) {
   const mal = ['login_failed', 'mfa_failed', 'refresh_reuse_detected', 'recovery_code_used', 'mfa_disabled'].includes(e.tipo);
-  return html`<span class="etiqueta ${mal ? 'mal' : ''}">${e.etiqueta}</span>`;
+  const baja = ['data_deleted', 'account_deleted'].includes(e.tipo);
+  return html`<span class="etiqueta ${mal ? 'mal' : baja ? 'med' : ''}">${e.etiqueta}</span>`;
 }
 function tablaEventos(lista) {
   if (!lista.length) return html`<p class="vacio muted">No hay eventos con ese filtro.</p>`;
-  return html`<div class="tabla"><table><thead><tr><th>Cuándo</th><th>Qué</th><th>Cuenta</th><th>Dirección IP</th><th>Detalle</th></tr></thead><tbody>
-    ${lista.map((e) => html`<tr><td class="nw num">${fecha(e.at)}</td><td>${etiquetaEvento(e)}</td><td>${e.email}</td><td class="mono nw">${e.ip}</td><td class="muted">${e.detalle}</td></tr>`)}</tbody></table></div>`;
+  return html`<div class="tabla"><table><thead><tr><th>Cuándo</th><th>Qué</th><th>Cuenta</th><th>Dirección IP</th><th>País</th><th>Detalle</th></tr></thead><tbody>
+    ${lista.map((e) => html`<tr><td class="nw num">${fecha(e.at)}</td><td>${etiquetaEvento(e)}</td><td>${e.email}</td><td class="mono nw">${e.ip}</td><td>${e.ip ? pais(e.pais) : ''}</td><td class="muted">${e.detalle}</td></tr>`)}</tbody></table></div>`;
 }
 
 function serieHist(d, campo, fmtV) {
@@ -714,23 +731,24 @@ function vUsuarios(d) {
   const q = S.filtros.usuarios.toLowerCase();
   const lista = d.usuarios.filter((u) => !q || `${u.email} ${u.nombre} ${u.plan}`.toLowerCase().includes(q));
   return html`<section class="bloque">${cabecera('Cuentas', 'Todas las personas registradas. «Sesiones» son los móviles u ordenadores donde tienen la sesión abierta ahora.' + (d.puedeCambiarPlan ? ' En «Plan» puedes fijar a mano Premium o Gratuita; «Automático» sigue la configuración del servidor (' + (d.premiumParaTodos ? 'ahora: Premium para todas las cuentas' : 'ahora: cada cuenta tiene su plan') + ').' : ' Para poder cambiar el plan de una cuenta desde aquí, ejecuta en el servidor: bash scripts/servidor.sh actualizar (o bash scripts/servidor.sh panel).'))}
+    ${d.cuentasPorPais?.length ? html`<div class="panel"><h3>Cuentas por país</h3><p class="ayuda">Según la IP de la última entrada de cada cuenta (aproximado). «+N más» en la tabla indica que también ha entrado desde otros países.</p>${hbarras(d.cuentasPorPais.map((x) => ({ l: x.pais === 'LAN' ? 'Red privada' : x.pais ? (() => { try { return nombresPais?.of(x.pais) ?? x.pais; } catch { return x.pais; } })() : 'Desconocido', v: x.n })), (v) => plural(v, 'cuenta', 'cuentas'))}</div>` : ''}
     <div class="barra-filtros"><input id="f-usuarios" type="search" placeholder="Buscar por correo, nombre o plan" value="${S.filtros.usuarios}" aria-label="Buscar cuentas"></div>
-    ${lista.length ? html`<div class="tabla"><table><thead><tr><th>Cuenta</th><th>Plan</th><th>2 pasos</th><th>Registrada</th><th>Última entrada</th><th class="r">Entradas (30 d)</th><th class="r">Movim.</th><th class="r">Sesiones</th><th class="r">Móviles</th><th>Estado</th>${d.verImportes ? html`<th class="r">Ingresos / gastos</th>` : ''}</tr></thead><tbody>
-      ${lista.map((u) => html`<tr><td>${u.email}${u.google ? html` <span class="etiqueta">Google</span>` : ''}<div class="muted">${u.nombre}</div></td><td><span class="etiqueta ${u.plan === 'free' ? '' : 'bien'}">${u.plan === 'free' ? 'Gratuita' : 'De pago'}</span>${d.puedeCambiarPlan ? html`<div><select class="sel-plan" data-email="${u.email}" aria-label="Plan de ${u.email}"><option value="auto" ${u.ajustePlan === null ? raw('selected') : ''}>Automático</option><option value="premium" ${u.ajustePlan === 'premium' ? raw('selected') : ''}>Premium</option><option value="free" ${u.ajustePlan === 'free' ? raw('selected') : ''}>Gratuita</option></select></div>` : ''}</td><td>${u.dosPasos ? html`<span class="etiqueta bien">Activada</span>` : html`<span class="etiqueta">No</span>`}</td><td class="nw num">${fecha(u.creada)}</td><td class="nw num">${u.ultimaEntrada ? fecha(u.ultimaEntrada) : '—'}</td><td class="r num">${u.entradas30d}</td><td class="r num">${u.movimientos}</td><td class="r num">${u.sesiones}</td><td class="r num">${u.dispositivosPush}</td><td>${u.bloqueadaHasta ? html`<span class="etiqueta mal">Bloqueada hasta ${fecha(u.bloqueadaHasta)}</span>` : u.intentosFallidos ? html`<span class="etiqueta med">${u.intentosFallidos} fallos seguidos</span>` : html`<span class="etiqueta bien">Normal</span>`}</td>${d.verImportes ? html`<td class="r num nw">${Object.entries(u.importes ?? {}).map(([m, v]) => `${nf1.format(v.ingresos / 100)} / ${nf1.format(v.gastos / 100)} ${m}`).join(' · ') || '—'}</td>` : ''}</tr>`)}</tbody></table></div>` : html`<p class="vacio muted">Ninguna cuenta coincide.</p>`}</section>`;
+    ${lista.length ? html`<div class="tabla"><table><thead><tr><th>Cuenta</th><th>Plan</th><th>2 pasos</th><th>País</th><th>Registrada</th><th>Última entrada</th><th class="r">Entradas (30 d)</th><th class="r">Movim.</th><th class="r">Sesiones</th><th class="r">Móviles</th><th>Estado</th>${d.verImportes ? html`<th class="r">Ingresos / gastos</th>` : ''}</tr></thead><tbody>
+      ${lista.map((u) => html`<tr><td>${u.email}${u.google ? html` <span class="etiqueta">Google</span>` : ''}<div class="muted">${u.nombre}</div></td><td><span class="etiqueta ${u.plan === 'free' ? '' : 'bien'}">${u.plan === 'free' ? 'Gratuita' : 'De pago'}</span>${d.puedeCambiarPlan ? html`<div><select class="sel-plan" data-email="${u.email}" aria-label="Plan de ${u.email}"><option value="auto" ${u.ajustePlan === null ? raw('selected') : ''}>Automático</option><option value="premium" ${u.ajustePlan === 'premium' ? raw('selected') : ''}>Premium</option><option value="free" ${u.ajustePlan === 'free' ? raw('selected') : ''}>Gratuita</option></select></div>` : ''}</td><td>${u.dosPasos ? html`<span class="etiqueta bien">Activada</span>` : html`<span class="etiqueta">No</span>`}</td><td>${paisesCuenta(u.paises)}</td><td class="nw num">${fecha(u.creada)}</td><td class="nw num">${u.ultimaEntrada ? fecha(u.ultimaEntrada) : '—'}</td><td class="r num">${u.entradas30d}</td><td class="r num">${u.movimientos}</td><td class="r num">${u.sesiones}</td><td class="r num">${u.dispositivosPush}</td><td>${u.bloqueadaHasta ? html`<span class="etiqueta mal">Bloqueada hasta ${fecha(u.bloqueadaHasta)}</span>` : u.intentosFallidos ? html`<span class="etiqueta med">${u.intentosFallidos} fallos seguidos</span>` : html`<span class="etiqueta bien">Normal</span>`}</td>${d.verImportes ? html`<td class="r num nw">${Object.entries(u.importes ?? {}).map(([m, v]) => `${nf1.format(v.ingresos / 100)} / ${nf1.format(v.gastos / 100)} ${m}`).join(' · ') || '—'}</td>` : ''}</tr>`)}</tbody></table></div>` : html`<p class="vacio muted">Ninguna cuenta coincide.</p>`}</section>`;
 }
 
 function vActividad(d) {
   const a = d.actividad;
   if (!a?.eventos) return html`<section class="bloque">${cabecera('Actividad')}${sinDatos(null, 'actividad')}</section>`;
   const q = S.filtros.eventos.toLowerCase(); const t = S.filtros.tipo;
-  const filtrados = a.eventos.filter((e) => (!t || e.tipo === t) && (!q || `${e.email} ${e.ip} ${e.detalle} ${e.etiqueta}`.toLowerCase().includes(q)));
+  const filtrados = a.eventos.filter((e) => (!t || e.tipo === t) && (!q || `${e.email} ${e.ip} ${e.pais ?? ''} ${e.pais && e.pais !== 'LAN' && nombresPais ? nombresPais.of(e.pais) : ''} ${e.detalle} ${e.etiqueta}`.toLowerCase().includes(q)));
   const tipos = [...new Set(a.eventos.map((e) => e.tipo))];
-  return html`<section class="bloque">${cabecera('Qué ha pasado', 'Entradas, intentos fallidos, altas y avisos de seguridad de los últimos 30 días.')}
-    <div class="panel">${grafico('act-dia', { tipo: 'barras', titulo: 'Eventos por día', series: [{ n: 'Entradas correctas', vals: a.porDia.map((x) => x.entradas) }, { n: 'Intentos fallidos', vals: a.porDia.map((x) => x.fallos) }, { n: 'Altas e importaciones', vals: a.porDia.map((x) => x.altas) }, { n: 'Seguridad', vals: a.porDia.map((x) => x.seguridad) }], cats: a.porDia.map((x) => x.dia) })}</div></section>
-    <section class="bloque">${cabecera('Direcciones IP que más aparecen', 'Si una dirección acumula muchos fallos y ninguna entrada correcta, es alguien probando contraseñas.')}
-      ${a.ips.length ? html`<div class="tabla"><table><thead><tr><th>Dirección IP</th><th class="r">Eventos</th><th class="r">Entradas correctas</th><th class="r">Fallos</th><th>Último</th></tr></thead><tbody>${a.ips.map((i) => html`<tr><td class="mono">${i.ip}</td><td class="r num">${i.eventos}</td><td class="r num">${i.entradas}</td><td class="r num">${i.fallos >= 5 && !i.entradas ? html`<span class="etiqueta mal">${i.fallos}</span>` : i.fallos}</td><td class="nw num">${fecha(i.ultimo)}</td></tr>`)}</tbody></table></div>` : html`<p class="vacio muted">Sin direcciones registradas.</p>`}</section>
+  return html`<section class="bloque">${cabecera('Qué ha pasado', 'Entradas, intentos fallidos, altas, avisos de seguridad y bajas (datos borrados o cuentas cerradas) de los últimos 30 días.')}
+    <div class="panel">${grafico('act-dia', { tipo: 'barras', titulo: 'Eventos por día', series: [{ n: 'Entradas correctas', vals: a.porDia.map((x) => x.entradas) }, { n: 'Intentos fallidos', vals: a.porDia.map((x) => x.fallos) }, { n: 'Altas e importaciones', vals: a.porDia.map((x) => x.altas) }, { n: 'Seguridad', vals: a.porDia.map((x) => x.seguridad) }, { n: 'Datos borrados y cuentas cerradas', vals: a.porDia.map((x) => x.bajas) }], cats: a.porDia.map((x) => x.dia) })}</div></section>
+    <section class="bloque">${cabecera('Direcciones IP que más aparecen', 'Si una dirección acumula muchos fallos y ninguna entrada correcta, es alguien probando contraseñas. El país es aproximado (una VPN o una red móvil pueden aparecer en otro).')}
+      ${a.ips.length ? html`<div class="tabla"><table><thead><tr><th>Dirección IP</th><th>País</th><th class="r">Eventos</th><th class="r">Entradas correctas</th><th class="r">Fallos</th><th>Último</th></tr></thead><tbody>${a.ips.map((i) => html`<tr><td class="mono">${i.ip}</td><td>${pais(i.pais)}</td><td class="r num">${i.eventos}</td><td class="r num">${i.entradas}</td><td class="r num">${i.fallos >= 5 && !i.entradas ? html`<span class="etiqueta mal">${i.fallos}</span>` : i.fallos}</td><td class="nw num">${fecha(i.ultimo)}</td></tr>`)}</tbody></table></div>` : html`<p class="vacio muted">Sin direcciones registradas.</p>`}</section>
     <section class="bloque">${cabecera('Registro completo', `Los últimos ${nf.format(a.eventos.length)} de ${nf.format(a.totalEventos)} eventos guardados.`)}
-      <div class="barra-filtros"><input id="f-eventos" type="search" placeholder="Buscar por correo, IP o detalle" value="${S.filtros.eventos}" aria-label="Buscar eventos"><select id="f-tipo" aria-label="Tipo de evento"><option value="">Todos los tipos</option>${tipos.map((x) => html`<option value="${x}" ${x === t ? raw('selected') : ''}>${a.eventos.find((e) => e.tipo === x).etiqueta}</option>`)}</select></div>
+      <div class="barra-filtros"><input id="f-eventos" type="search" placeholder="Buscar por correo, IP, país o detalle" value="${S.filtros.eventos}" aria-label="Buscar eventos"><select id="f-tipo" aria-label="Tipo de evento"><option value="">Todos los tipos</option>${tipos.map((x) => html`<option value="${x}" ${x === t ? raw('selected') : ''}>${a.eventos.find((e) => e.tipo === x).etiqueta}</option>`)}</select></div>
       ${tablaEventos(filtrados.slice(0, S.filtros.limite))}
       ${filtrados.length > S.filtros.limite ? html`<p class="mt10"><button class="btn suave" id="mas-eventos">Mostrar 150 más (${filtrados.length - S.filtros.limite} restantes)</button></p>` : ''}</section>`;
 }

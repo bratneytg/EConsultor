@@ -13,6 +13,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { open } from '../security/crypto.js';
 import type { AuditEvent, PushSubscriptionRecord, ReportRecord, SessionRecord, UserRecord } from '../store/types.js';
 import { construirPerfiles } from './perfiles.js';
+import { paisDeIp } from './pais.js';
 
 interface Tx {
   id: string;
@@ -87,9 +88,14 @@ export const ETIQUETAS_EVENTO: Record<string, string> = {
   statement_import: 'Importó un extracto bancario',
   plan_changed: 'Cambiaste su plan desde el panel',
   subscription_changed: 'Cambió su suscripción Premium',
+  data_deleted: 'Borró todos sus movimientos',
+  account_deleted: 'Cerró su cuenta y borró sus datos',
+  data_exported: 'Descargó una copia de sus datos',
+  passkey_added: 'Añadió una huella o llave de acceso',
+  passkey_removed: 'Quitó una huella o llave de acceso',
 };
 
-type Grupo = 'entradas' | 'fallos' | 'altas' | 'seguridad';
+type Grupo = 'entradas' | 'fallos' | 'altas' | 'seguridad' | 'bajas';
 const GRUPO_EVENTO: Record<string, Grupo> = {
   login: 'entradas',
   login_failed: 'fallos',
@@ -103,6 +109,8 @@ const GRUPO_EVENTO: Record<string, Grupo> = {
   logout_all: 'seguridad',
   plan_changed: 'seguridad',
   subscription_changed: 'altas',
+  data_deleted: 'bajas',
+  account_deleted: 'bajas',
 };
 
 const fechaBerlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -245,6 +253,8 @@ export interface DatosPanel {
   historial: { h24: Libre[]; d7: Libre[] };
   base: Libre | { error: string };
   usuarios: Libre[];
+  /** Cuántas cuentas hay por país (según el país de su última entrada). */
+  cuentasPorPais: { pais: string | null; n: number }[];
   movimientos: Libre;
   actividad: Libre;
   reportes: Libre;
@@ -281,6 +291,7 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
   }
 
   const usuarios: Libre[] = [];
+  let cuentasPorPais: { pais: string | null; n: number }[] = [];
   let baseInfo: Libre | { error: string } = { error: errorBase ?? 'sin datos' };
   let movimientos: Libre = {};
   let actividad: Libre = {};
@@ -298,11 +309,28 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
 
     const ultimaEntrada = new Map<string, string>();
     const entradas30 = new Map<string, number>();
+    // País de cada cuenta según la IP de sus entradas correctas y de su alta (los intentos fallidos no cuentan:
+    // pueden ser de otra persona). `ultimo` = el de la entrada más reciente.
+    const paisesCuenta = new Map<string, Map<string, { n: number; ultimo: string }>>();
     for (const e of snap.audit) {
-      if (e.type !== 'login' || !e.userId) continue;
+      if (!e.userId) continue;
+      if (e.type === 'login' || e.type === 'register') {
+        const pais = paisDeIp(e.ip);
+        if (pais) {
+          const m = paisesCuenta.get(e.userId) ?? paisesCuenta.set(e.userId, new Map()).get(e.userId)!;
+          const r = m.get(pais) ?? { n: 0, ultimo: '' };
+          r.n++;
+          if (e.at > r.ultimo) r.ultimo = e.at;
+          m.set(pais, r);
+        }
+      }
+      if (e.type !== 'login') continue;
       if (!ultimaEntrada.has(e.userId) || e.at > ultimaEntrada.get(e.userId)!) ultimaEntrada.set(e.userId, e.at);
       if (ahora - Date.parse(e.at) < 30 * DIA) entradas30.set(e.userId, (entradas30.get(e.userId) ?? 0) + 1);
     }
+    /** Países de una cuenta, el más reciente primero. */
+    const paisesDe = (id: string): string[] =>
+      [...(paisesCuenta.get(id) ?? [])].sort((a, b) => b[1].ultimo.localeCompare(a[1].ultimo)).map(([p]) => p);
 
     for (const u of [...snap.users].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
       const txs = txPorUsuario.get(u.id) ?? [];
@@ -326,6 +354,7 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
         zonaHoraria: u.timezone,
         moneda: u.currency,
         modo: u.uiMode ?? 'simple',
+        paises: paisesDe(u.id),
       };
       if (o.verImportes) {
         const tot: Record<string, { ingresos: number; gastos: number }> = {};
@@ -338,6 +367,13 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
       }
       usuarios.push(fila);
     }
+
+    const contador = new Map<string | null, number>();
+    for (const u of usuarios) {
+      const p = (u.paises as string[])[0] ?? null; // el país de su entrada más reciente
+      contador.set(p, (contador.get(p) ?? 0) + 1);
+    }
+    cuentasPorPais = [...contador].map(([pais, n]) => ({ pais, n })).sort((a, b) => b.n - a.n);
 
     const archivo = {
       ruta: base.ruta,
@@ -361,6 +397,8 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
       dispositivosPush: snap.push.length,
       eventos: snap.audit.length,
       limiteEventos: LIMITE_EVENTOS,
+      cuentasCerradas30d: snap.audit.filter((e) => e.type === 'account_deleted' && ahora - Date.parse(e.at) < 30 * DIA).length,
+      datosBorrados30d: snap.audit.filter((e) => e.type === 'data_deleted' && ahora - Date.parse(e.at) < 30 * DIA).length,
     };
 
     // Movimientos: por día de alta (últimos 60 días), por usuario y por categoría. Importes solo con permiso.
@@ -404,13 +442,15 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
     const eventos = [...snap.audit].sort((a, b) => b.at.localeCompare(a.at));
     const dias30: string[] = [];
     for (let i = 29; i >= 0; i--) dias30.push(diaDe(ahora - i * DIA));
-    const porDia = new Map<string, Record<Grupo, number>>(dias30.map((d) => [d, { entradas: 0, fallos: 0, altas: 0, seguridad: 0 }]));
+    const porDia = new Map<string, Record<Grupo, number>>(dias30.map((d) => [d, { entradas: 0, fallos: 0, altas: 0, seguridad: 0, bajas: 0 }]));
     for (const e of snap.audit) {
       const g = GRUPO_EVENTO[e.type];
       const fila = porDia.get(diaDe(e.at));
       if (g && fila) fila[g]++;
     }
     const porIp = new Map<string, { eventos: number; fallos: number; entradas: number; ultimo: string }>();
+    const paisPorIp = new Map<string, string | null>(); // la consulta es barata, pero así no se repite por evento
+    const paisIp = (ip: string): string | null => (paisPorIp.has(ip) ? paisPorIp.get(ip)! : paisPorIp.set(ip, paisDeIp(ip)).get(ip)!);
     for (const e of snap.audit) {
       if (!e.ip) continue;
       const r = porIp.get(e.ip) ?? { eventos: 0, fallos: 0, entradas: 0, ultimo: '' };
@@ -441,13 +481,14 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
 
     actividad = {
       porDia: dias30.map((d) => ({ dia: d, ...porDia.get(d)! })),
-      ips: [...porIp].map(([ip, r]) => ({ ip, ...r })).sort((a, b) => b.eventos - a.eventos).slice(0, 25),
+      ips: [...porIp].map(([ip, r]) => ({ ip, pais: paisIp(ip), ...r })).sort((a, b) => b.eventos - a.eventos).slice(0, 25),
       eventos: eventos.slice(0, 500).map((e) => ({
         at: e.at,
         tipo: e.type,
         etiqueta: ETIQUETAS_EVENTO[e.type] ?? e.type,
         email: email(e.userId),
         ip: e.ip ?? '',
+        pais: e.ip ? paisIp(e.ip) : null,
         detalle: e.detail ?? '',
       })),
       totalEventos: snap.audit.length,
@@ -576,6 +617,7 @@ export function construirDatos(o: OpcionesPanel): DatosPanel {
     },
     base: baseInfo,
     usuarios,
+    cuentasPorPais,
     movimientos,
     actividad,
     reportes,

@@ -316,6 +316,7 @@ export const en: Record<string, string> = {
   "Código de recuperación usado": "Recovery code used",
   "Sesiones cerradas en todos los dispositivos": "Signed out on all devices",
   "Sesión sospechosa bloqueada": "Suspicious session blocked",
+  "Copia de tus datos descargada": "Copy of your data downloaded",
   "Guardado": "Saved",
   "Notificaciones desactivadas": "Notifications turned off",
   "Notificaciones activadas": "Notifications turned on",

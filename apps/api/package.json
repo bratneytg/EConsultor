@@ -20,6 +20,7 @@
     "@simplewebauthn/server": "^14.1.0",
     "fastify": "^5.1.0",
     "fflate": "^0.8.3",
+    "geoip-country": "^5.0.202611280456",
     "jose": "^5.9.6",
     "pdf-lib": "^1.17.1",
     "unpdf": "^1.9.1",

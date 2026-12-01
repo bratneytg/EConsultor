@@ -316,6 +316,7 @@ export const de: Record<string, string> = {
   "Código de recuperación usado": "Wiederherstellungscode verwendet",
   "Sesiones cerradas en todos los dispositivos": "Auf allen Geräten abgemeldet",
   "Sesión sospechosa bloqueada": "Verdächtige Sitzung blockiert",
+  "Copia de tus datos descargada": "Kopie deiner Daten heruntergeladen",
   "Guardado": "Gespeichert",
   "Notificaciones desactivadas": "Benachrichtigungen deaktiviert",
   "Notificaciones activadas": "Benachrichtigungen aktiviert",

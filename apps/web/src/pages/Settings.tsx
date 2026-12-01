@@ -31,6 +31,7 @@ const EVENT_LABEL: Record<string, string> = {
   passkey_added: tk('Huella añadida'), passkey_removed: tk('Huella eliminada'),
   mfa_disabled: tk('Verificación en dos pasos desactivada'), mfa_failed: tk('Código de verificación incorrecto'), recovery_code_used: tk('Código de recuperación usado'),
   plan_changed: tk('Plan cambiado por el administrador'), logout_all: tk('Sesiones cerradas en todos los dispositivos'), refresh_reuse_detected: tk('Sesión sospechosa bloqueada'),
+  data_deleted: tk('Movimientos borrados'), data_exported: tk('Copia de tus datos descargada'),
 };
 
 export function Settings() {
