@@ -201,6 +201,34 @@ export function crearPanel(cfg: ConfigPanel) {
         }
       }
 
+      // IA: modelo y clave de API. El panel no guarda ni lee la clave: se la pasa a la app, que la guarda cifrada.
+      if (ruta === '/api/ia' || ruta === '/api/ia/probar') {
+        if (!autenticado(req)) return json(res, 401, { error: 'Sesión no iniciada.' });
+        if (req.method !== 'GET' && req.headers['x-panel'] !== '1') return json(res, 400, { error: 'Petición no válida.' });
+        if (!cfg.app) return json(res, 409, { error: 'El panel no está enlazado con la app. Ejecuta: bash scripts/servidor.sh panel' });
+        const probar = ruta === '/api/ia/probar';
+        if ((probar && req.method !== 'POST') || (!probar && req.method !== 'GET' && req.method !== 'PUT')) return json(res, 405, { error: 'Método no permitido.' });
+        let cuerpoApp: string | undefined;
+        if (req.method !== 'GET') {
+          cuerpoApp = await cuerpo(req);
+          try { JSON.parse(cuerpoApp || '{}'); } catch { return json(res, 400, { error: 'Petición no válida.' }); }
+        }
+        try {
+          const r = await fetch(`${cfg.app.url}/api/admin/ai${probar ? '/test' : ''}`, {
+            method: req.method,
+            headers: { 'content-type': 'application/json', 'x-admin-token': cfg.app.token },
+            body: cuerpoApp,
+            signal: AbortSignal.timeout(25_000),
+          });
+          const salida = (await r.json().catch(() => ({}))) as { error?: string };
+          if (!r.ok) return json(res, r.status === 401 ? 502 : r.status, { error: r.status === 401 ? 'La app no acepta la clave del panel. Ejecuta: bash scripts/servidor.sh panel' : salida.error ?? 'La app no pudo hacerlo.' });
+          if (req.method === 'PUT') console.log(`[panel] ajustes de IA cambiados (desde ${ipDe(req)})`);
+          return json(res, 200, salida);
+        } catch {
+          return json(res, 502, { error: 'No consigo hablar con la app. ¿Está encendida?' });
+        }
+      }
+
       json(res, 404, { error: 'No existe.' });
     } catch (e) {
       console.error('[panel] error:', e);

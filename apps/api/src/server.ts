@@ -21,6 +21,7 @@ import { captureRoutes } from './routes/capture.js';
 import { reportRoutes } from './routes/report.js';
 import { registerUserCategories } from './lib/categories.js';
 import { notificationRoutes } from './routes/notifications.js';
+import { loadAiOverride } from './modules/ai-settings.js';
 import { idleExpired, noteActivity } from './security/idle.js';
 import { verifyAccess } from './security/tokens.js';
 import type { Store, UserRecord } from './store/types.js';
@@ -45,12 +46,13 @@ export async function buildApp(cfg: Config, store: Store): Promise<FastifyInstan
         : {
             level: cfg.isProd ? 'info' : 'debug',
             // Jamás registrar credenciales ni cookies.
-            redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+            redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-admin-token"]', 'res.headers["set-cookie"]'],
           },
     trustProxy: cfg.trustProxy,
     bodyLimit: 100 * 1024,
   });
 
+  await loadAiOverride(cfg, store); // modelo y clave fijados desde el panel, si los hay
   app.decorate('cfg', cfg);
   app.decorate('store', store);
   app.decorateRequest('user', null as unknown as UserRecord);

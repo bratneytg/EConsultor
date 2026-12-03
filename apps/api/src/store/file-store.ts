@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import type { Transaction } from '@econsultor/shared';
 import { open, seal } from '../security/crypto.js';
 import type {
+  AiOverride,
   AuditEvent,
   PushSubscriptionRecord,
   ReportRecord,
@@ -23,6 +24,7 @@ interface Snapshot {
   push: PushSubscriptionRecord[];
   audit: AuditEvent[];
   reports?: ReportRecord[];
+  ai?: AiOverride;
 }
 
 export interface FileStoreOptions {
@@ -44,6 +46,7 @@ export class FileStore implements Store {
   private push_ = new Map<string, PushSubscriptionRecord>();
   private audit_: AuditEvent[] = [];
   private reports_: ReportRecord[] = [];
+  private ai_: AiOverride | undefined;
 
   private timer: NodeJS.Timeout | null = null;
   private writing: Promise<void> = Promise.resolve();
@@ -66,6 +69,7 @@ export class FileStore implements Store {
     for (const p of snap.push) this.push_.set(p.endpoint, p);
     this.audit_ = snap.audit;
     this.reports_ = snap.reports ?? [];
+    this.ai_ = snap.ai;
   }
 
   private dirty(): void {
@@ -90,6 +94,7 @@ export class FileStore implements Store {
       push: [...this.push_.values()],
       audit: this.audit_.slice(-5000),
       reports: this.reports_.slice(-500),
+      ai: this.ai_,
     };
     const json = JSON.stringify(snap);
     const out = this.opts.encryptionKey ? seal(this.opts.encryptionKey, json) : json;
@@ -208,6 +213,11 @@ export class FileStore implements Store {
       if (p && p.userId === userId) this.push_.delete(endpoint);
       this.dirty();
     },
+  };
+
+  settings = {
+    ai: async (): Promise<AiOverride | undefined> => this.ai_,
+    setAi: async (v: AiOverride | undefined): Promise<void> => { this.ai_ = v; this.dirty(); },
   };
 
   audit = {

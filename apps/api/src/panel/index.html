@@ -223,6 +223,11 @@ td.nw { white-space: nowrap; }
 .barra-filtros input, .barra-filtros select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
 .barra-filtros input { flex: 1 1 220px; }
 .sel-plan { margin-top: 6px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; font: inherit; font-size: 12px; }
+.form-ia { display: grid; gap: 14px; max-width: 640px; margin-top: 12px; }
+.form-ia label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.form-ia input, .form-ia select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-weight: 400; }
+.form-ia input:focus-visible, .form-ia select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.form-ia .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sel-plan:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 pre.registro { margin: 0; max-height: 440px; overflow: auto; background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 pre.registro .e { color: var(--bad-ink); } pre.registro .w { color: var(--warn-ink); }
@@ -308,6 +313,8 @@ function icono(nivel, cls = '') {
 /* ───────────── estado ───────────── */
 const S = { datos: null, vista: 'resumen', rango: 'h24', auto: true, cargando: false, error: null, ultimaCarga: 0, verTabla: new Set(), perfilesAbiertos: new Set(), filtros: { usuarios: '', eventos: '', tipo: '', reportes: '', tipoReporte: '', limiteReportes: 30, registro: '', contenedor: '', soloErrores: false, limite: 150 } };
 const specs = new Map();
+/* Pantalla «Inteligencia artificial»: sus datos van aparte y lo que se escribe se conserva aunque se repinte. */
+S.ia = { datos: null, error: null, cargando: false, ocupado: false, aviso: null, resultado: null, form: { modelo: '', otro: '', clave: '' } };
 
 const VISTAS = [
   ['resumen', 'Resumen'],
@@ -316,6 +323,7 @@ const VISTAS = [
   ['usuarios', 'Usuarios'],
   ['actividad', 'Actividad'],
   ['reportes', 'Reportes'],
+  ['ia', 'Inteligencia artificial'],
   ['perfiles', 'Perfiles'],
   ['contenedores', 'Contenedores'],
   ['red', 'Red y copias'],
@@ -393,7 +401,7 @@ function pintarNav() {
     if (!f.length) return html``;
     return html`<span class="cuenta ${f.some((a) => a.nivel === 'alerta') ? '' : 'aviso'}" title="${plural(f.length, 'aviso', 'avisos')}">${f.length}</span>`;
   };
-  const mapa = { servidor: ['Servidor'], base: ['Base de datos'], actividad: ['Seguridad'], reportes: ['Reportes'], perfiles: [], contenedores: ['Contenedores', 'La app'], red: ['Red', 'Copias'], resumen: [], usuarios: [] };
+  const mapa = { servidor: ['Servidor'], base: ['Base de datos'], actividad: ['Seguridad'], reportes: ['Reportes'], ia: [], perfiles: [], contenedores: ['Contenedores', 'La app'], red: ['Red', 'Copias'], resumen: [], usuarios: [] };
   mount(nav, html`${VISTAS.map(([k, t]) => html`<button class="pestana" data-v="${k}" ${k === S.vista ? raw('aria-current="page"') : ''}><span>${t}</span>${cuenta(mapa[k])}</button>`)}`);
   nav.querySelectorAll('.pestana').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.v; }));
 }
@@ -884,10 +892,109 @@ function vRed(d) {
       ${Array.isArray(h?.cron) && h.cron.length ? html`<pre class="registro">${h.cron.join('\n')}</pre>` : html`<p class="vacio muted">No hay tareas programadas.</p>`}</section>`;
 }
 
+
+/* ───────────── inteligencia artificial ───────────── */
+const MOTIVOS_IA = {
+  clave: 'La clave de API no es válida o no tiene permiso.',
+  modelo: 'Ese modelo no existe o tu cuenta no puede usarlo.',
+  cuota: 'La cuenta de Anthropic no tiene saldo o ha llegado a su límite.',
+  red: 'No se pudo conectar con Anthropic desde el servidor.',
+  otro: 'Anthropic devolvió un error.',
+};
+function vIA() {
+  const a = S.ia; const d = a.datos;
+  const intro = 'Elige qué modelo de Claude usa la app (consejos, Ian, lectura de extractos y avisos) y con qué clave de API. El cambio es inmediato, sin reiniciar nada.';
+  if (!S.datos.puedeCambiarPlan) return html`<section class="bloque">${cabecera('Inteligencia artificial', intro)}<p class="vacio muted">Para poder cambiar la IA desde aquí, el panel tiene que estar enlazado con la app. Ejecuta en el servidor: bash scripts/servidor.sh actualizar (o bash scripts/servidor.sh panel).</p></section>`;
+  if (!d) return html`<section class="bloque">${cabecera('Inteligencia artificial', intro)}${a.error ? html`<p class="error" role="alert">${a.error}</p><button class="btn" id="ia-reintentar">Reintentar</button>` : html`<p class="vacio muted">Cargando…</p>`}</section>`;
+  const enLista = d.modelos.some((m) => m.id === d.modelo);
+  const sel = a.form.modelo || (enLista ? d.modelo : '__otro');
+  const otro = a.form.otro || (enLista ? '' : d.modelo);
+  const origen = { panel: 'fijada desde este panel', entorno: 'la del archivo .env del servidor', ninguna: 'ninguna' }[d.origenClave];
+  const r = a.resultado;
+  return html`<section class="bloque">${cabecera('Inteligencia artificial', intro)}
+    <div class="tira mb14">
+      <div><div class="et">Modelo en uso</div><div class="vl peq mono">${d.modelo}</div><div class="sb">${d.modeloDelPanel ? 'fijado desde el panel' : 'el del archivo .env'}</div></div>
+      <div><div class="et">Clave de API</div><div class="vl peq mono">${d.clave ?? 'Sin clave'}</div><div class="sb">${origen}</div></div>
+      <div><div class="et">Último cambio</div><div class="vl peq">${d.cambiadoEn ? fecha(d.cambiadoEn) : '—'}</div></div>
+    </div>
+    <form class="form-ia" id="form-ia" autocomplete="off">
+      <label>Modelo
+        <select id="ia-modelo">${d.modelos.map((m) => html`<option value="${m.id}" ${sel === m.id ? raw('selected') : ''}>${m.nombre}</option>`)}<option value="__otro" ${sel === '__otro' ? raw('selected') : ''}>Otro (escribir el identificador)</option></select>
+      </label>
+      ${sel === '__otro' ? html`<label>Identificador del modelo<input id="ia-otro" type="text" value="${otro}" placeholder="claude-…" spellcheck="false" autocapitalize="off"></label>` : ''}
+      <label>Clave de API de Anthropic
+        <input id="ia-clave" type="password" value="${a.form.clave}" placeholder="${d.clave ? 'Déjalo vacío para conservar la actual' : 'sk-ant-…'}" autocomplete="new-password" spellcheck="false">
+      </label>
+      <p class="ayuda">La clave se guarda cifrada en la base de datos de la app y nunca se vuelve a mostrar entera. Se crea en console.anthropic.com → API keys.</p>
+      <div class="fila">
+        <button class="btn principal" type="submit" ${a.ocupado ? raw('disabled') : ''}>Guardar y probar</button>
+        <button class="btn" type="button" id="ia-probar" ${a.ocupado ? raw('disabled') : ''}>Probar sin guardar</button>
+        ${d.modeloDelPanel ? html`<button class="btn suave" type="button" id="ia-quitar-modelo" ${a.ocupado ? raw('disabled') : ''}>Volver al modelo del .env (${d.modeloEntorno})</button>` : ''}
+        ${d.origenClave === 'panel' ? html`<button class="btn suave" type="button" id="ia-quitar-clave" ${a.ocupado ? raw('disabled') : ''}>Quitar la clave del panel</button>` : ''}
+      </div>
+    </form>
+    <div aria-live="polite" class="mt14">
+      ${a.ocupado ? html`<p class="muted">Un momento…</p>` : ''}
+      ${a.aviso ? html`<p class="${a.aviso.mal ? 'error' : 'ayuda'}" role="${a.aviso.mal ? 'alert' : 'status'}">${a.aviso.texto}</p>` : ''}
+      ${r ? (r.ok
+        ? html`<p><span class="etiqueta bien">Funciona</span> ${r.modelo} respondió en ${Math.max(1, Math.round(r.ms / 100) / 10)} s.</p>`
+        : html`<p><span class="etiqueta mal">Falla</span> ${MOTIVOS_IA[r.motivo] ?? MOTIVOS_IA.otro}${r.detalle ? html` <span class="muted mono">(${r.detalle})</span>` : ''}</p>`) : ''}
+    </div></section>`;
+}
+function datosFormIA() {
+  const d = S.ia.datos; const f = S.ia.form;
+  const sel = f.modelo || (d.modelos.some((m) => m.id === d.modelo) ? d.modelo : '__otro');
+  const model = sel === '__otro' ? (f.otro || d.modelo).trim() : sel;
+  return { model, apiKey: f.clave.trim() };
+}
+async function cargarIA() {
+  S.ia.cargando = true; S.ia.error = null;
+  try { S.ia.datos = await pedir('/api/ia'); } catch (e) { S.ia.error = e.message; }
+  S.ia.cargando = false; if (S.vista === 'ia') pintar();
+}
+async function accionIA(cuerpo, { guardar }) {
+  S.ia.ocupado = true; S.ia.aviso = null; S.ia.resultado = null; pintar();
+  const cab = { 'Content-Type': 'application/json', 'X-Panel': '1' };
+  try {
+    if (guardar) {
+      S.ia.datos = await pedir('/api/ia', { method: 'PUT', headers: cab, body: JSON.stringify(cuerpo) });
+      S.ia.form = { modelo: '', otro: '', clave: '' };
+      S.ia.aviso = { texto: 'Guardado. Ya se usa en toda la app.', mal: false };
+      S.ia.resultado = await pedir('/api/ia/probar', { method: 'POST', headers: cab, body: '{}' });
+    } else {
+      S.ia.resultado = await pedir('/api/ia/probar', { method: 'POST', headers: cab, body: JSON.stringify(cuerpo) });
+    }
+  } catch (e) { S.ia.aviso = { texto: e.message, mal: true }; }
+  S.ia.ocupado = false; pintar();
+}
+function conectarIA() {
+  if (S.vista !== 'ia' || !S.ia.datos) { $('#ia-reintentar')?.addEventListener('click', () => { S.ia.error = null; pintar(); }); return; }
+  const f = S.ia.form;
+  $('#ia-modelo')?.addEventListener('change', (e) => { f.modelo = e.target.value; pintar(); $('#ia-otro')?.focus(); });
+  $('#ia-otro')?.addEventListener('input', (e) => { f.otro = e.target.value; });
+  $('#ia-clave')?.addEventListener('input', (e) => { f.clave = e.target.value; });
+  $('#form-ia')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { model, apiKey } = datosFormIA();
+    const cuerpo = {};
+    if (model !== S.ia.datos.modelo) cuerpo.model = model;
+    if (apiKey) cuerpo.apiKey = apiKey;
+    if (!Object.keys(cuerpo).length) { S.ia.aviso = { texto: 'No hay cambios que guardar. Si solo quieres comprobar que funciona, usa «Probar sin guardar».', mal: false }; S.ia.resultado = null; pintar(); return; }
+    accionIA(cuerpo, { guardar: true });
+  });
+  $('#ia-probar')?.addEventListener('click', () => {
+    const { model, apiKey } = datosFormIA();
+    accionIA(apiKey ? { model, apiKey } : { model }, { guardar: false });
+  });
+  $('#ia-quitar-modelo')?.addEventListener('click', () => { if (confirm('¿Volver al modelo que dice el archivo .env del servidor?')) accionIA({ model: null }, { guardar: true }); });
+  $('#ia-quitar-clave')?.addEventListener('click', () => { if (confirm('¿Quitar la clave fijada desde el panel? La app usará la del archivo .env (si hay).')) accionIA({ apiKey: null }, { guardar: true }); });
+}
+
 /* ───────────── pintado ───────────── */
-const RENDER = { resumen: vResumen, servidor: vServidor, base: vBase, usuarios: vUsuarios, actividad: vActividad, reportes: vReportes, perfiles: vPerfiles, contenedores: vContenedores, red: vRed };
+const RENDER = { resumen: vResumen, servidor: vServidor, base: vBase, usuarios: vUsuarios, actividad: vActividad, reportes: vReportes, ia: vIA, perfiles: vPerfiles, contenedores: vContenedores, red: vRed };
 function pintar() {
   if (!S.datos) return;
+  if (S.vista === 'ia' && S.datos.puedeCambiarPlan && !S.ia.datos && !S.ia.cargando && !S.ia.error) cargarIA();
   specs.clear();
   pintarNav();
   const principal = $('#principal'); if (!principal) return;
@@ -914,6 +1021,7 @@ function conectar() {
   $('#f-err')?.addEventListener('change', (e) => { S.filtros.soloErrores = e.target.checked; pintar(); });
   document.querySelectorAll('[data-perfil]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.perfil; S.perfilesAbiertos.has(k) ? S.perfilesAbiertos.delete(k) : S.perfilesAbiertos.add(k); pintar(); }));
   document.querySelectorAll('.sel-plan').forEach((el) => el.addEventListener('change', () => cambiarPlan(el)));
+  conectarIA();
 }
 /* Cambia el plan de una cuenta: el panel se lo pide a la app (no toca la base de datos). */
 async function cambiarPlan(el) {
@@ -952,7 +1060,7 @@ let temporizador;
     if (e.estado === 401) pintarEntrada(''); else pintarEntrada(e.message);
   }
   setInterval(tictac, 5000);
-  temporizador = setInterval(() => { if (S.auto && S.datos && !document.hidden && Date.now() - S.ultimaCarga > 29000) cargar(false); }, 5000);
+  temporizador = setInterval(() => { if (S.auto && S.vista !== 'ia' && S.datos && !document.hidden && Date.now() - S.ultimaCarga > 29000) cargar(false); }, 5000);
   let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => S.datos && dibujarTodos(), 150); }).observe(document.body);
 })();
 </script>

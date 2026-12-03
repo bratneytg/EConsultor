@@ -168,6 +168,9 @@ export interface TxFilter {
  * Mañana: PostgresStore con la misma interfaz — el resto de la app no cambia.
  * Todas las operaciones son async para que el cambio sea transparente.
  */
+/** Ajustes de IA fijados desde el panel; mandan sobre ANTHROPIC_API_KEY y ANTHROPIC_MODEL del .env. Se guardan cifrados con el resto de datos. */
+export interface AiOverride { model?: string; apiKey?: string; updatedAt: string }
+
 export interface Store {
   users: {
     byId(id: string): Promise<UserRecord | undefined>;
@@ -209,6 +212,10 @@ export interface Store {
     recent(n: number): Promise<ReportRecord[]>;
     countSince(userId: string, sinceMs: number): Promise<number>;
     deleteForUser(userId: string): Promise<void>;
+  };
+  settings: {
+    ai(): Promise<AiOverride | undefined>;
+    setAi(v: AiOverride | undefined): Promise<void>;
   };
   flush(): Promise<void>;
 }

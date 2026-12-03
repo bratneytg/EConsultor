@@ -106,6 +106,7 @@ Es una credencial pública a propósito, para probar la interfaz. Se limita así
 El panel es de solo lectura sobre la base de datos (el volumen se monta `:ro`). Lo único que puede cambiar es el plan (Premium/Gratuita/Automático) de una cuenta, y lo hace **pidiéndoselo a la app**, que es quien gestiona los datos:
 
 - `POST /api/admin/plan` solo existe si `ADMIN_TOKEN` (≥ 32 caracteres, `openssl rand -hex 32`) está definido. Exige la cabecera `x-admin-token`, comparada en tiempo constante, con límite de 20 intentos por minuto; un fallo se registra y responde 401.
+- `GET/PUT /api/admin/ai` y `POST /api/admin/ai/test` (mismas protecciones) permiten fijar desde el panel el modelo de IA y la clave de API de Anthropic. La clave se guarda cifrada con el resto de datos (DATA_ENCRYPTION_KEY), manda sobre `ANTHROPIC_API_KEY` del `.env` mientras exista y solo se devuelve enmascarada (principio y últimos 4 caracteres); el panel no la lee de la base de datos ni la registra. La cabecera `x-admin-token` está en la lista de campos ocultos del registro.
 - El panel la llama por la red interna de Docker (`http://app:8787`). La clave vive solo en `.env` y `.env.panel` (permisos 600); no sale en ninguna respuesta.
 - `POST /api/plan` del panel exige la sesión del panel y la cabecera `X-Panel: 1` (defensa extra frente a peticiones de otras webs, además de la cookie `SameSite=Strict`).
 - Cada cambio queda en el registro de seguridad de la cuenta (`plan_changed`, con el plan anterior y el nuevo).
