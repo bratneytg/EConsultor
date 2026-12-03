@@ -24,7 +24,10 @@ const envSchema = z.object({
   TRUST_PROXY: bool.default('false'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
-  ANTHROPIC_MODEL: z.string().default('claude-sonnet-5-5'),
+  /** Modelo para todo lo que usa IA salvo los consejos detallados (Ian, extractos, comercios, avisos…): el pequeño y rápido. */
+  ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
+  /** Modelo de los consejos detallados, que es donde más se nota la potencia del modelo. */
+  ANTHROPIC_MODEL_DETAILED: z.string().default('claude-opus-5-5'),
   /** Mensajes por día y cuenta que se pueden enviar a Ian (acota el gasto de IA). */
   IAN_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(40),
   /** Comercios por día y cuenta que la IA puede buscar en internet al importar un extracto (0 = no buscar). */
@@ -70,6 +73,7 @@ export interface Config {
   googleClientId?: string;
   anthropicApiKey?: string;
   anthropicModel: string;
+  anthropicModelDetailed: string;
   ianDailyLimit: number;
   importWebLookupsDaily: number;
   vapid?: { publicKey: string; privateKey: string; subject: string };
@@ -134,6 +138,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     googleClientId: e.GOOGLE_CLIENT_ID,
     anthropicApiKey: e.ANTHROPIC_API_KEY,
     anthropicModel: e.ANTHROPIC_MODEL,
+    anthropicModelDetailed: e.ANTHROPIC_MODEL_DETAILED,
     ianDailyLimit: e.IAN_DAILY_LIMIT,
     importWebLookupsDaily: e.IMPORT_WEB_LOOKUPS_DAILY,
     premiumForAll: e.PREMIUM_FOR_ALL,

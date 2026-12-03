@@ -31,19 +31,21 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
   app.put('/ai', limite, async (req, reply) => {
     const body = z.object({
       model: z.string().trim().regex(MODEL_RE, 'Identificador de modelo no válido').nullable().optional(),
+      detailedModel: z.string().trim().regex(MODEL_RE, 'Identificador de modelo no válido').nullable().optional(),
       apiKey: z.string().trim().regex(KEY_RE, 'La clave debe empezar por sk-ant- y no tener espacios').nullable().optional(),
-    }).refine((b) => b.model !== undefined || b.apiKey !== undefined, 'No hay nada que cambiar').safeParse(req.body);
+    }).refine((b) => b.model !== undefined || b.detailedModel !== undefined || b.apiKey !== undefined, 'No hay nada que cambiar').safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]?.message ?? 'Datos no válidos' });
     const actual = (await store.settings.ai()) ?? { updatedAt: '' };
     const nuevo = { ...actual };
     if (body.data.model !== undefined) { if (body.data.model) nuevo.model = body.data.model; else delete nuevo.model; }
+    if (body.data.detailedModel !== undefined) { if (body.data.detailedModel) nuevo.detailedModel = body.data.detailedModel; else delete nuevo.detailedModel; }
     if (body.data.apiKey !== undefined) { if (body.data.apiKey) nuevo.apiKey = body.data.apiKey; else delete nuevo.apiKey; }
     nuevo.updatedAt = new Date().toISOString();
-    await store.settings.setAi(nuevo.model || nuevo.apiKey ? nuevo : undefined);
-    applyAi(cfg, nuevo.model || nuevo.apiKey ? nuevo : undefined);
+    await store.settings.setAi(nuevo.model || nuevo.detailedModel || nuevo.apiKey ? nuevo : undefined);
+    applyAi(cfg, nuevo.model || nuevo.detailedModel || nuevo.apiKey ? nuevo : undefined);
     await store.flush();
     // Nunca se escribe la clave en el registro.
-    req.log.info({ modelo: cfg.anthropicModel, claveCambiada: body.data.apiKey !== undefined }, '[admin] ajustes de IA cambiados desde el panel');
+    req.log.info({ modelo: cfg.anthropicModel, detallado: cfg.anthropicModelDetailed, claveCambiada: body.data.apiKey !== undefined }, '[admin] ajustes de IA cambiados desde el panel');
     return describeAi(cfg, store);
   });
 

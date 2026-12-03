@@ -169,7 +169,7 @@ export interface TxFilter {
  * Todas las operaciones son async para que el cambio sea transparente.
  */
 /** Ajustes de IA fijados desde el panel; mandan sobre ANTHROPIC_API_KEY y ANTHROPIC_MODEL del .env. Se guardan cifrados con el resto de datos. */
-export interface AiOverride { model?: string; apiKey?: string; updatedAt: string }
+export interface AiOverride { model?: string; detailedModel?: string; apiKey?: string; updatedAt: string }
 
 export interface Store {
   users: {

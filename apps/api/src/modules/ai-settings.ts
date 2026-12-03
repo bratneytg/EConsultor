@@ -3,9 +3,9 @@ import type { AiOverride, Store } from '../store/types.js';
 
 /** Modelos que el panel ofrece en la lista. Se puede escribir otro identificador a mano. */
 export const KNOWN_MODELS = [
-  { id: 'claude-sonnet-5-5', nombre: 'Claude Sonnet 5.5 — equilibrado (recomendado)' },
-  { id: 'claude-opus-5-5', nombre: 'Claude Opus 5.5 — más potente y más caro' },
   { id: 'claude-haiku-5-5', nombre: 'Claude Haiku 5.5 — más rápido y barato' },
+  { id: 'claude-sonnet-5-5', nombre: 'Claude Sonnet 5.5 — equilibrado' },
+  { id: 'claude-opus-5-5', nombre: 'Claude Opus 5.5 — más potente y más caro' },
   { id: 'claude-fable-5-2', nombre: 'Claude Fable 5.2 — máxima capacidad' },
 ] as const;
 
@@ -13,9 +13,9 @@ export const MODEL_RE = /^[a-z0-9][a-z0-9._-]{2,79}$/;
 export const KEY_RE = /^sk-ant-[A-Za-z0-9_-]{20,300}$/;
 
 /** Lo que dice el .env: a esto se vuelve al quitar un ajuste del panel. */
-const entorno = new WeakMap<Config, { apiKey?: string; model: string }>();
+const entorno = new WeakMap<Config, { apiKey?: string; model: string; detailed: string }>();
 const base = (cfg: Config) => {
-  if (!entorno.has(cfg)) entorno.set(cfg, { apiKey: cfg.anthropicApiKey, model: cfg.anthropicModel });
+  if (!entorno.has(cfg)) entorno.set(cfg, { apiKey: cfg.anthropicApiKey, model: cfg.anthropicModel, detailed: cfg.anthropicModelDetailed });
   return entorno.get(cfg)!;
 };
 
@@ -24,6 +24,7 @@ export function applyAi(cfg: Config, o: AiOverride | undefined): void {
   const d = base(cfg);
   cfg.anthropicApiKey = o?.apiKey || d.apiKey;
   cfg.anthropicModel = o?.model || d.model;
+  cfg.anthropicModelDetailed = o?.detailedModel || d.detailed;
 }
 
 export async function loadAiOverride(cfg: Config, store: Store): Promise<void> {
@@ -41,6 +42,9 @@ export async function describeAi(cfg: Config, store: Store) {
     modelo: cfg.anthropicModel,
     modeloEntorno: d.model,
     modeloDelPanel: !!o?.model,
+    modeloDetallado: cfg.anthropicModelDetailed,
+    modeloDetalladoEntorno: d.detailed,
+    modeloDetalladoDelPanel: !!o?.detailedModel,
     clave: cfg.anthropicApiKey ? maskKey(cfg.anthropicApiKey) : null,
     origenClave: o?.apiKey ? 'panel' : d.apiKey ? 'entorno' : 'ninguna',
     modelos: KNOWN_MODELS,

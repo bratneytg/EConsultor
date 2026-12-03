@@ -62,14 +62,14 @@ export function issueOf(status: number, msg: string): AiIssue {
 }
 
 /** Llama a Claude y, si falla, dice POR QUÉ (se apunta en el registro del servidor, nunca la clave). */
-async function callClaude(cfg: Config, system: string, content: string, maxTokens: number, timeoutMs: number, signal?: AbortSignal): Promise<{ text: string; stop?: string } | { issue: AiIssue }> {
+async function callClaude(cfg: Config, system: string, content: string, maxTokens: number, timeoutMs: number, signal?: AbortSignal, model: string = cfg.anthropicModel): Promise<{ text: string; stop?: string } | { issue: AiIssue }> {
   if (!cfg.anthropicApiKey) return { issue: 'no_key' };
-  const fail = (issue: AiIssue, detail: string): { issue: AiIssue } => { console.error(`[IA] no ha respondido: ${issue} (${detail}) · modelo ${cfg.anthropicModel}`); return { issue }; };
+  const fail = (issue: AiIssue, detail: string): { issue: AiIssue } => { console.error(`[IA] no ha respondido: ${issue} (${detail}) · modelo ${model}`); return { issue }; };
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': cfg.anthropicApiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: cfg.anthropicModel, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
       signal: signal ?? AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
@@ -138,7 +138,7 @@ export function detailedDigest(d: SpendingDetail) {
 
 /** Consejos detallados con IA. Si falla devuelve el motivo y el llamador usa el análisis local. */
 export async function claudeDetailedAdvice(cfg: Config, d: SpendingDetail, signal?: AbortSignal): Promise<AiResult<Advice[]>> {
-  const r = await callClaude(cfg, withLang(DETAILED_SYSTEM), JSON.stringify(detailedDigest(d)), 6000, 60_000, signal);
+  const r = await callClaude(cfg, withLang(DETAILED_SYSTEM), JSON.stringify(detailedDigest(d)), 6000, 120_000, signal, cfg.anthropicModelDetailed);
   if ('issue' in r) return r;
   const items = readList(r, true);
   return items ? { items: items.map((it, i) => ({ id: `dai-${i}`, scope: 'specific' as const, ...it })) } : { issue: 'format' };

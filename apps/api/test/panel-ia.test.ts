@@ -155,3 +155,43 @@ describe('el panel cambia la IA a través de la app', () => {
     expect(((await r.json()) as { error: string }).error).toMatch(/sk-ant-/);
   });
 });
+
+describe('un modelo para los consejos detallados y otro para todo lo demás', () => {
+  const llamadas: string[] = [];
+  const stub = () => vi.stubGlobal('fetch', vi.fn(async (_u: string, init: { body: string }) => {
+    llamadas.push((JSON.parse(init.body) as { model: string }).model);
+    return new Response(JSON.stringify({ content: [{ type: 'text', text: '[]' }], stop_reason: 'end_turn' }), { status: 200 });
+  }));
+  afterEach(() => { vi.unstubAllGlobals(); llamadas.length = 0; });
+
+  it('de fábrica: Haiku para lo general y Opus para los detallados', async () => {
+    const { app } = await crear({ ANTHROPIC_API_KEY: ENV_CLAVE });
+    expect(app.cfg.anthropicModel).toBe('claude-haiku-5-5');
+    expect(app.cfg.anthropicModelDetailed).toBe('claude-opus-5-5');
+    await app.close();
+  });
+
+  it('los consejos detallados usan el modelo detallado; el resto (aquí, leer un extracto), el general', async () => {
+    const { claudeDetailedAdvice } = await import('../src/modules/advice/claude.js');
+    const { buildSpendingDetail } = await import('../src/modules/advice/detailed.js');
+    const { aiExtractStatement } = await import('../src/modules/import/ai.js');
+    const { app } = await crear({ ANTHROPIC_API_KEY: ENV_CLAVE });
+    stub();
+    const gasto = { id: 't1', type: 'expense' as const, amountMinor: 1800, currency: 'EUR', categoryId: 'groceries', date: '2026-11-20', note: 'REWE', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' };
+    await claudeDetailedAdvice(app.cfg, buildSpendingDetail([gasto], '2026-11-25', 'EUR'));
+    await aiExtractStatement(app.cfg, '01.11.2026 REWE -12,34');
+    expect(llamadas).toEqual(['claude-opus-5-5', 'claude-haiku-5-5']);
+    await app.close();
+  });
+
+  it('se cambian por separado desde el panel y cada «volver al .env» solo toca el suyo', async () => {
+    const { app } = await crear({ ANTHROPIC_API_KEY: ENV_CLAVE });
+    const r = await ai(app, 'PUT', { detailedModel: 'claude-sonnet-5-5' });
+    expect(r.json()).toMatchObject({ modelo: 'claude-haiku-5-5', modeloDetallado: 'claude-sonnet-5-5', modeloDetalladoDelPanel: true, modeloDelPanel: false });
+    await ai(app, 'PUT', { model: 'claude-sonnet-5-5' });
+    const v = await ai(app, 'PUT', { detailedModel: null });
+    expect(v.json()).toMatchObject({ modelo: 'claude-sonnet-5-5', modeloDetallado: 'claude-opus-5-5', modeloDetalladoDelPanel: false, modeloDelPanel: true });
+    expect((await ai(app, 'PUT', { detailedModel: 'con espacios' })).statusCode).toBe(400);
+    await app.close();
+  });
+});

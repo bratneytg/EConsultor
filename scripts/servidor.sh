@@ -750,7 +750,7 @@ ia() {
   titulo "IA DE LOS CONSEJOS"
   local clave modelo nueva
   clave="$(env_leer "${DIR}/.env" ANTHROPIC_API_KEY)"
-  modelo="$(env_leer "${DIR}/.env" ANTHROPIC_MODEL)"; modelo="${modelo:-claude-sonnet-5-5}"
+  modelo="$(env_leer "${DIR}/.env" ANTHROPIC_MODEL)"; modelo="${modelo:-claude-haiku-5-5}"
 
   if [ -z "$clave" ] || [ "${1:-}" = "cambiar" ]; then
     echo "Pega tu clave de Anthropic (empieza por sk-ant-). Se crea en https://console.anthropic.com → API keys."

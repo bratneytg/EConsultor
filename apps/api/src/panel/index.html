@@ -314,7 +314,7 @@ function icono(nivel, cls = '') {
 const S = { datos: null, vista: 'resumen', rango: 'h24', auto: true, cargando: false, error: null, ultimaCarga: 0, verTabla: new Set(), perfilesAbiertos: new Set(), filtros: { usuarios: '', eventos: '', tipo: '', reportes: '', tipoReporte: '', limiteReportes: 30, registro: '', contenedor: '', soloErrores: false, limite: 150 } };
 const specs = new Map();
 /* Pantalla «Inteligencia artificial»: sus datos van aparte y lo que se escribe se conserva aunque se repinte. */
-S.ia = { datos: null, error: null, cargando: false, ocupado: false, aviso: null, resultado: null, form: { modelo: '', otro: '', clave: '' } };
+S.ia = { datos: null, error: null, cargando: false, ocupado: false, aviso: null, resultados: null, form: { modelo: '', otro: '', detallado: '', otroDetallado: '', clave: '' } };
 
 const VISTAS = [
   ['resumen', 'Resumen'],
@@ -903,25 +903,33 @@ const MOTIVOS_IA = {
 };
 function vIA() {
   const a = S.ia; const d = a.datos;
-  const intro = 'Elige qué modelo de Claude usa la app (consejos, Ian, lectura de extractos y avisos) y con qué clave de API. El cambio es inmediato, sin reiniciar nada.';
+  const intro = 'Elige qué modelo de Claude usa la app y con qué clave de API. Los consejos detallados llevan su propio modelo, porque es donde más se nota la potencia; todo lo demás (Ian, lectura de extractos, comercios, avisos) usa el general. El cambio es inmediato, sin reiniciar nada.';
   if (!S.datos.puedeCambiarPlan) return html`<section class="bloque">${cabecera('Inteligencia artificial', intro)}<p class="vacio muted">Para poder cambiar la IA desde aquí, el panel tiene que estar enlazado con la app. Ejecuta en el servidor: bash scripts/servidor.sh actualizar (o bash scripts/servidor.sh panel).</p></section>`;
   if (!d) return html`<section class="bloque">${cabecera('Inteligencia artificial', intro)}${a.error ? html`<p class="error" role="alert">${a.error}</p><button class="btn" id="ia-reintentar">Reintentar</button>` : html`<p class="vacio muted">Cargando…</p>`}</section>`;
-  const enLista = d.modelos.some((m) => m.id === d.modelo);
-  const sel = a.form.modelo || (enLista ? d.modelo : '__otro');
-  const otro = a.form.otro || (enLista ? '' : d.modelo);
+  const opciones = (actual, sel) => html`${d.modelos.map((m) => html`<option value="${m.id}" ${sel === m.id ? raw('selected') : ''}>${m.nombre}</option>`)}<option value="__otro" ${sel === '__otro' ? raw('selected') : ''}>Otro (escribir el identificador)</option>`;
+  const enLista = (m) => d.modelos.some((x) => x.id === m);
+  const sel = a.form.modelo || (enLista(d.modelo) ? d.modelo : '__otro');
+  const otro = a.form.otro || (enLista(d.modelo) ? '' : d.modelo);
+  const selD = a.form.detallado || (enLista(d.modeloDetallado) ? d.modeloDetallado : '__otro');
+  const otroD = a.form.otroDetallado || (enLista(d.modeloDetallado) ? '' : d.modeloDetallado);
   const origen = { panel: 'fijada desde este panel', entorno: 'la del archivo .env del servidor', ninguna: 'ninguna' }[d.origenClave];
-  const r = a.resultado;
+  const rs = a.resultados;
   return html`<section class="bloque">${cabecera('Inteligencia artificial', intro)}
     <div class="tira mb14">
-      <div><div class="et">Modelo en uso</div><div class="vl peq mono">${d.modelo}</div><div class="sb">${d.modeloDelPanel ? 'fijado desde el panel' : 'el del archivo .env'}</div></div>
+      <div><div class="et">Modelo general</div><div class="vl peq mono">${d.modelo}</div><div class="sb">${d.modeloDelPanel ? 'fijado desde el panel' : 'el del archivo .env o el de fábrica'}</div></div>
+      <div><div class="et">Consejos detallados</div><div class="vl peq mono">${d.modeloDetallado}</div><div class="sb">${d.modeloDetalladoDelPanel ? 'fijado desde el panel' : 'el del archivo .env o el de fábrica'}</div></div>
       <div><div class="et">Clave de API</div><div class="vl peq mono">${d.clave ?? 'Sin clave'}</div><div class="sb">${origen}</div></div>
       <div><div class="et">Último cambio</div><div class="vl peq">${d.cambiadoEn ? fecha(d.cambiadoEn) : '—'}</div></div>
     </div>
     <form class="form-ia" id="form-ia" autocomplete="off">
-      <label>Modelo
-        <select id="ia-modelo">${d.modelos.map((m) => html`<option value="${m.id}" ${sel === m.id ? raw('selected') : ''}>${m.nombre}</option>`)}<option value="__otro" ${sel === '__otro' ? raw('selected') : ''}>Otro (escribir el identificador)</option></select>
+      <label>Modelo general
+        <select id="ia-modelo">${opciones(d.modelo, sel)}</select>
       </label>
-      ${sel === '__otro' ? html`<label>Identificador del modelo<input id="ia-otro" type="text" value="${otro}" placeholder="claude-…" spellcheck="false" autocapitalize="off"></label>` : ''}
+      ${sel === '__otro' ? html`<label>Identificador del modelo general<input id="ia-otro" type="text" value="${otro}" placeholder="claude-…" spellcheck="false" autocapitalize="off"></label>` : ''}
+      <label>Modelo de los consejos detallados
+        <select id="ia-detallado">${opciones(d.modeloDetallado, selD)}</select>
+      </label>
+      ${selD === '__otro' ? html`<label>Identificador del modelo de consejos detallados<input id="ia-otro-detallado" type="text" value="${otroD}" placeholder="claude-…" spellcheck="false" autocapitalize="off"></label>` : ''}
       <label>Clave de API de Anthropic
         <input id="ia-clave" type="password" value="${a.form.clave}" placeholder="${d.clave ? 'Déjalo vacío para conservar la actual' : 'sk-ant-…'}" autocomplete="new-password" spellcheck="false">
       </label>
@@ -929,40 +937,47 @@ function vIA() {
       <div class="fila">
         <button class="btn principal" type="submit" ${a.ocupado ? raw('disabled') : ''}>Guardar y probar</button>
         <button class="btn" type="button" id="ia-probar" ${a.ocupado ? raw('disabled') : ''}>Probar sin guardar</button>
-        ${d.modeloDelPanel ? html`<button class="btn suave" type="button" id="ia-quitar-modelo" ${a.ocupado ? raw('disabled') : ''}>Volver al modelo del .env (${d.modeloEntorno})</button>` : ''}
+        ${d.modeloDelPanel ? html`<button class="btn suave" type="button" id="ia-quitar-modelo" ${a.ocupado ? raw('disabled') : ''}>Modelo general: volver al del .env (${d.modeloEntorno})</button>` : ''}
+        ${d.modeloDetalladoDelPanel ? html`<button class="btn suave" type="button" id="ia-quitar-detallado" ${a.ocupado ? raw('disabled') : ''}>Consejos detallados: volver al del .env (${d.modeloDetalladoEntorno})</button>` : ''}
         ${d.origenClave === 'panel' ? html`<button class="btn suave" type="button" id="ia-quitar-clave" ${a.ocupado ? raw('disabled') : ''}>Quitar la clave del panel</button>` : ''}
       </div>
     </form>
     <div aria-live="polite" class="mt14">
       ${a.ocupado ? html`<p class="muted">Un momento…</p>` : ''}
       ${a.aviso ? html`<p class="${a.aviso.mal ? 'error' : 'ayuda'}" role="${a.aviso.mal ? 'alert' : 'status'}">${a.aviso.texto}</p>` : ''}
-      ${r ? (r.ok
-        ? html`<p><span class="etiqueta bien">Funciona</span> ${r.modelo} respondió en ${Math.max(1, Math.round(r.ms / 100) / 10)} s.</p>`
-        : html`<p><span class="etiqueta mal">Falla</span> ${MOTIVOS_IA[r.motivo] ?? MOTIVOS_IA.otro}${r.detalle ? html` <span class="muted mono">(${r.detalle})</span>` : ''}</p>`) : ''}
+      ${rs ? rs.map((r) => (r.ok
+        ? html`<p><span class="etiqueta bien">Funciona</span> <span class="mono">${r.modelo}</span> respondió en ${Math.max(1, Math.round(r.ms / 100) / 10)} s.</p>`
+        : html`<p><span class="etiqueta mal">Falla</span> <span class="mono">${r.modelo}</span>: ${MOTIVOS_IA[r.motivo] ?? MOTIVOS_IA.otro}${r.detalle ? html` <span class="muted mono">(${r.detalle})</span>` : ''}</p>`)) : ''}
     </div></section>`;
 }
 function datosFormIA() {
   const d = S.ia.datos; const f = S.ia.form;
-  const sel = f.modelo || (d.modelos.some((m) => m.id === d.modelo) ? d.modelo : '__otro');
-  const model = sel === '__otro' ? (f.otro || d.modelo).trim() : sel;
-  return { model, apiKey: f.clave.trim() };
+  const enLista = (m) => d.modelos.some((x) => x.id === m);
+  const elegir = (valor, otro, actual) => { const sel = valor || (enLista(actual) ? actual : '__otro'); return sel === '__otro' ? (otro || actual).trim() : sel; };
+  return { model: elegir(f.modelo, f.otro, d.modelo), detailedModel: elegir(f.detallado, f.otroDetallado, d.modeloDetallado), apiKey: f.clave.trim() };
 }
 async function cargarIA() {
   S.ia.cargando = true; S.ia.error = null;
   try { S.ia.datos = await pedir('/api/ia'); } catch (e) { S.ia.error = e.message; }
   S.ia.cargando = false; if (S.vista === 'ia') pintar();
 }
-async function accionIA(cuerpo, { guardar }) {
-  S.ia.ocupado = true; S.ia.aviso = null; S.ia.resultado = null; pintar();
+/* Prueba cada modelo distinto con la misma clave (la nueva si se ha escrito una). */
+async function probarModelos(modelos, apiKey, cab) {
+  const salida = [];
+  for (const model of [...new Set(modelos)]) salida.push(await pedir('/api/ia/probar', { method: 'POST', headers: cab, body: JSON.stringify(apiKey ? { model, apiKey } : { model }) }));
+  return salida;
+}
+async function accionIA(cuerpo, { guardar, probar }) {
+  S.ia.ocupado = true; S.ia.aviso = null; S.ia.resultados = null; pintar();
   const cab = { 'Content-Type': 'application/json', 'X-Panel': '1' };
   try {
     if (guardar) {
       S.ia.datos = await pedir('/api/ia', { method: 'PUT', headers: cab, body: JSON.stringify(cuerpo) });
-      S.ia.form = { modelo: '', otro: '', clave: '' };
+      S.ia.form = { modelo: '', otro: '', detallado: '', otroDetallado: '', clave: '' };
       S.ia.aviso = { texto: 'Guardado. Ya se usa en toda la app.', mal: false };
-      S.ia.resultado = await pedir('/api/ia/probar', { method: 'POST', headers: cab, body: '{}' });
+      S.ia.resultados = await probarModelos([S.ia.datos.modelo, S.ia.datos.modeloDetallado], '', cab);
     } else {
-      S.ia.resultado = await pedir('/api/ia/probar', { method: 'POST', headers: cab, body: JSON.stringify(cuerpo) });
+      S.ia.resultados = await probarModelos(probar.modelos, probar.apiKey, cab);
     }
   } catch (e) { S.ia.aviso = { texto: e.message, mal: true }; }
   S.ia.ocupado = false; pintar();
@@ -971,22 +986,26 @@ function conectarIA() {
   if (S.vista !== 'ia' || !S.ia.datos) { $('#ia-reintentar')?.addEventListener('click', () => { S.ia.error = null; pintar(); }); return; }
   const f = S.ia.form;
   $('#ia-modelo')?.addEventListener('change', (e) => { f.modelo = e.target.value; pintar(); $('#ia-otro')?.focus(); });
+  $('#ia-detallado')?.addEventListener('change', (e) => { f.detallado = e.target.value; pintar(); $('#ia-otro-detallado')?.focus(); });
   $('#ia-otro')?.addEventListener('input', (e) => { f.otro = e.target.value; });
+  $('#ia-otro-detallado')?.addEventListener('input', (e) => { f.otroDetallado = e.target.value; });
   $('#ia-clave')?.addEventListener('input', (e) => { f.clave = e.target.value; });
   $('#form-ia')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const { model, apiKey } = datosFormIA();
-    const cuerpo = {};
-    if (model !== S.ia.datos.modelo) cuerpo.model = model;
+    const { model, detailedModel, apiKey } = datosFormIA();
+    const d = S.ia.datos; const cuerpo = {};
+    if (model !== d.modelo) cuerpo.model = model;
+    if (detailedModel !== d.modeloDetallado) cuerpo.detailedModel = detailedModel;
     if (apiKey) cuerpo.apiKey = apiKey;
-    if (!Object.keys(cuerpo).length) { S.ia.aviso = { texto: 'No hay cambios que guardar. Si solo quieres comprobar que funciona, usa «Probar sin guardar».', mal: false }; S.ia.resultado = null; pintar(); return; }
+    if (!Object.keys(cuerpo).length) { S.ia.aviso = { texto: 'No hay cambios que guardar. Si solo quieres comprobar que funciona, usa «Probar sin guardar».', mal: false }; S.ia.resultados = null; pintar(); return; }
     accionIA(cuerpo, { guardar: true });
   });
   $('#ia-probar')?.addEventListener('click', () => {
-    const { model, apiKey } = datosFormIA();
-    accionIA(apiKey ? { model, apiKey } : { model }, { guardar: false });
+    const { model, detailedModel, apiKey } = datosFormIA();
+    accionIA(null, { guardar: false, probar: { modelos: [model, detailedModel], apiKey } });
   });
-  $('#ia-quitar-modelo')?.addEventListener('click', () => { if (confirm('¿Volver al modelo que dice el archivo .env del servidor?')) accionIA({ model: null }, { guardar: true }); });
+  $('#ia-quitar-modelo')?.addEventListener('click', () => { if (confirm('¿Volver al modelo general que dice el archivo .env del servidor (o el de fábrica)?')) accionIA({ model: null }, { guardar: true }); });
+  $('#ia-quitar-detallado')?.addEventListener('click', () => { if (confirm('¿Volver al modelo de consejos detallados que dice el archivo .env del servidor (o el de fábrica)?')) accionIA({ detailedModel: null }, { guardar: true }); });
   $('#ia-quitar-clave')?.addEventListener('click', () => { if (confirm('¿Quitar la clave fijada desde el panel? La app usará la del archivo .env (si hay).')) accionIA({ apiKey: null }, { guardar: true }); });
 }
 
