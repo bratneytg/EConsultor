@@ -244,7 +244,8 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/dev/plan', auth, async (req) => {
-    if (!cfg.allowDemoData) throw forbidden('No disponible');
+    // Con el cobro activo, cambiar de plan sin pagar sería Premium gratis para cualquiera.
+    if (!cfg.allowDemoData || cfg.billing) throw forbidden('No disponible');
     const { plan } = z.object({ plan: z.enum(['free', 'premium']) }).parse(req.body);
     req.user.plan = plan;
     req.user.updatedAt = new Date().toISOString();
