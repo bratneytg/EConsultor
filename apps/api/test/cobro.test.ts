@@ -287,3 +287,14 @@ describe('borrar la cuenta cancela la suscripción', () => {
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe('Seguridad: Premium sin pagar', () => {
+  it('con el cobro activo, /dev/plan no deja hacerse Premium aunque ALLOW_DEMO_DATA esté activo', async () => {
+    const { app } = await crear({ ...ENV, ALLOW_DEMO_DATA: 'true' });
+    const { h } = await registrar(app);
+    const r = await app.inject({ method: 'POST', url: '/api/dev/plan', headers: h, payload: { plan: 'premium' } });
+    expect(r.statusCode).toBe(403);
+    expect((await me(app, h)).plan).toBe('free');
+    await app.close();
+  });
+});
