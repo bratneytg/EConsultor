@@ -190,7 +190,7 @@ avisos de seguridad, las copias de seguridad y Tailscale. Con gráficos, histori
 - `scripts/panel-recolector.py` (cron, cada minuto) deja la foto del servidor en `estado/host.json` y `estado/historial.jsonl`.
 - `apps/api/src/panel.ts` (servicio `panel` de docker-compose, perfil `panel`) sirve la página y la API. Lee la base de datos cifrada
   en solo lectura y no tiene ninguna ruta que modifique nada.
-- Se publica **solo** con `tailscale serve` en el puerto 8443 (red privada). Nunca con Funnel: el recolector lo vigila y el panel
+- Se publica **solo** con `tailscale serve` en el puerto 8444 (red privada; el 8443 lo usa MiEmpresa). Nunca con Funnel: el recolector lo vigila y el panel
   muestra una alerta roja si ocurriera. Acceso con contraseña propia (`.env.panel`), bloqueo tras 5 fallos y sesión de 12 h.
 - Por defecto **no** muestra importes ni notas de los movimientos de otras personas (sí correos, IPs y eventos). Para verlos:
   `PANEL_VER_IMPORTES=true` en `.env.panel` y `docker compose --profile panel up -d panel`.

@@ -296,6 +296,25 @@ actualizaciones() {
   echo "Programado: cada 10 minutos se comprobará GitHub. Registro en ${HOME}/econsultor-actualizar.log"
 }
 
+# Asignaciones de Tailscale de OTRAS apps (no EConsultor: 8787/8788), una por línea: "funnel|serve PUERTO DESTINO".
+otras_asignaciones_tailscale() {
+  tailscale serve status --json 2>/dev/null | python3 -c '
+import json, sys
+try:
+    c = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+fun = c.get("AllowFunnel") or {}
+for hp, web in (c.get("Web") or {}).items():
+    puerto = hp.rsplit(":", 1)[1]
+    for ruta, h in (web.get("Handlers") or {}).items():
+        dest = str(h.get("Proxy", ""))
+        if ruta != "/" or not dest or ":8787" in dest or ":8788" in dest:
+            continue
+        print("funnel" if fun.get(hp) else "serve", puerto, dest)
+' || true
+}
+
 # Comprueba que el panel NO está en Funnel. Devuelve 0 = a salvo, 1 = expuesto, 2 = no se pudo comprobar.
 panel_expuesto() {
   tailscale serve status --json 2>/dev/null | python3 -c '
@@ -317,7 +336,7 @@ avisar_si_panel_expuesto() {
   local r=0
   panel_expuesto || r=$?
   if [ "$r" -eq 1 ]; then
-    alerta "El PANEL está abierto a internet. Ciérralo ya con: sudo tailscale serve --https=8443 off && bash scripts/servidor.sh panel"
+    alerta "El PANEL está abierto a internet. Ciérralo ya con: sudo tailscale serve --https=8444 off && bash scripts/servidor.sh panel"
   elif [ "$r" -eq 0 ]; then
     ok "El panel sigue siendo privado (solo tu red de Tailscale)."
   fi
@@ -331,7 +350,7 @@ publico() {
 }
 
 privado() {
-  # Solo se cierra el puerto 443 (la app). El panel, en el 8443, no se toca.
+  # Solo se cierra el puerto 443 (la app). El panel, en el 8444, no se toca.
   sudo tailscale funnel --https=443 off || true
   sudo tailscale serve --bg --https=443 "http://127.0.0.1:${PUERTO}"
   local estado_serve
@@ -378,9 +397,19 @@ direccion() {
   fi
 
   # Se rehacen las asignaciones con el nombre nuevo (por unos segundos la app no responde).
+  # `serve reset` borra TODAS las asignaciones del servidor: se guardan las de otras apps
+  # (MiEmpresa en el 8443, ModaNet/BareGlass en el 10000…) y se rehacen después.
+  local otras
+  otras="$(otras_asignaciones_tailscale)"
   sudo tailscale serve reset
+  if [ -n "$otras" ]; then
+    while IFS=' ' read -r modo puerto destino; do
+      [ -n "$puerto" ] || continue
+      sudo tailscale "$modo" --bg --https="$puerto" "$destino" >/dev/null && ok "Rehecho el ${puerto} → ${destino} (${modo})"
+    done <<< "$otras"
+  fi
   if [ "$publico" -eq 1 ]; then sudo tailscale funnel --bg "${PUERTO}"; else sudo tailscale serve --bg "${PUERTO}"; fi
-  if [ -f "${DIR}/.env.panel" ]; then sudo tailscale serve --bg --https=8443 "http://127.0.0.1:8788"; fi
+  if [ -f "${DIR}/.env.panel" ]; then sudo tailscale serve --bg --https=8444 "http://127.0.0.1:8788"; fi
   if bg_instalado; then bg_exponer "$(env_leer "${BG_HOME}/.estado" EXPOSICION)"; fi
 
   compose up -d app
@@ -398,7 +427,7 @@ direccion() {
     alerta "La app aún no responde en https://${dominio}. Espera un par de minutos y repite este comando."
     echo "Si sigue igual, pega aquí la salida de: tailscale serve status"
   fi
-  if [ -f "${DIR}/.env.panel" ]; then echo "El panel está en: https://${dominio}:8443"; fi
+  if [ -f "${DIR}/.env.panel" ]; then echo "El panel está en: https://${dominio}:8444"; fi
   echo "Avisa a tus amigos de la dirección nueva: la antigua deja de funcionar."
   avisar_si_panel_expuesto
 }
@@ -481,13 +510,14 @@ panel() {
   done
   curl -fsS http://127.0.0.1:8788/healthz >/dev/null 2>&1 || { alerta "El panel no arrancó. Mira: docker compose --profile panel logs panel"; exit 1; }
 
-  # Solo dentro de tu red privada (Serve), en el puerto 8443. La app sigue en el 443.
-  sudo tailscale serve --bg --https=8443 "http://127.0.0.1:8788"
+  # Solo dentro de tu red privada (Serve), en el puerto 8444. La app sigue en el 443.
+  # (El 8443 es de MiEmpresa: es uno de los 3 puertos que Funnel puede publicar y el 8444 no lo necesita.)
+  sudo tailscale serve --bg --https=8444 "http://127.0.0.1:8788"
 
   titulo "PANEL LISTO"
   local dominio
   dominio="$(panel_url)"
-  [ -n "$dominio" ] && echo "Ábrelo desde cualquier dispositivo con Tailscale:  https://${dominio}:8443"
+  [ -n "$dominio" ] && echo "Ábrelo desde cualquier dispositivo con Tailscale:  https://${dominio}:8444"
   if [ -n "$clave" ]; then
     echo
     echo "Contraseña del panel (guárdala en tu gestor de contraseñas; no se vuelve a mostrar sola):"
@@ -515,14 +545,14 @@ panel_clave() {
 panel_parar() {
   ( crontab -l 2>/dev/null | grep -v 'panel-recolector.py' || true ) | crontab -
   compose rm -sf panel >/dev/null 2>&1 || true
-  sudo tailscale serve --https=8443 off >/dev/null 2>&1 || true
+  sudo tailscale serve --https=8444 off >/dev/null 2>&1 || true
   echo "Panel apagado y fuera de Tailscale. Tu contraseña y los datos recogidos siguen en ${DIR} (.env.panel y estado/)."
   echo "Para volver a encenderlo: bash scripts/servidor.sh panel"
 }
 
 # ───────── BareGlass (API) en este servidor ─────────
 # Código en ~/proyectos/BareGlass (clon del repositorio), datos y claves en ~/proyectos/bareglass-datos.
-# Puerto 10000 de Tailscale (uno de los tres que Funnel permite: 443 = EConsultor, 8443 = panel, 10000 = BareGlass).
+# Puerto 10000 de Tailscale (uno de los tres que Funnel permite: 443 = EConsultor, 8443 = MiEmpresa, 10000 = BareGlass/ModaNet; el panel va en el 8444, solo privado).
 BG_SRC="${BAREGLASS_SRC:-${HOME}/proyectos/BareGlass}"
 BG_HOME="${BG_HOME:-${HOME}/proyectos/bareglass-datos}"
 BG_REPO="${BAREGLASS_REPO:-https://github.com/bratneytg/BareGlass.git}"
