@@ -35,7 +35,7 @@ async function call(cfg: Config, body: Record<string, unknown>, timeoutMs: numbe
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': cfg.anthropicApiKey ?? '', 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: cfg.anthropicModel, ...body }),
+      body: JSON.stringify({ model: cfg.anthropicModelMarket, ...body }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
@@ -87,7 +87,7 @@ export async function runStudy(cfg: Config, query: string, today: string, signal
       if (web && webToolProblem(r.status, r.message)) { web = false; found.length = 0; messages.splice(1); console.error(`[Mercado] búsqueda web no disponible (${r.status}): se estudia sin ella`); continue; }
       if (r.status === 0) return { issue: 'network' };
       const issue = issueOf(r.status, r.message);
-      console.error(`[Mercado] la IA no ha respondido: ${issue} (${r.status} ${r.message.slice(0, 160)}) · modelo ${cfg.anthropicModel}`);
+      console.error(`[Mercado] la IA no ha respondido: ${issue} (${r.status} ${r.message.slice(0, 160)}) · modelo ${cfg.anthropicModelMarket}`);
       return { issue };
     }
     found.push(...sourcesOf(r.blocks));

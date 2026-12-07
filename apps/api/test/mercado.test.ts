@@ -120,7 +120,7 @@ describe('estudio de mercado: API', () => {
     expect(fin.study.sources.map((s) => s.url)).toContain('https://example.com/noticia');
     const sent = JSON.parse((f.mock.calls[0]![1] as { body: string }).body) as { tools: { type: string }[]; model: string; system: string };
     expect(sent.tools[0]!.type).toBe('web_search_20250305');
-    expect(sent.model).toBe('claude-haiku-5-5');
+    expect(sent.model).toBe('claude-sonnet-5-5');
     expect(sent.system).toMatch(/nunca una orden|No recomiendes/);
   });
 

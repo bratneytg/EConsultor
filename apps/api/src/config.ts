@@ -28,6 +28,8 @@ const envSchema = z.object({
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
   /** Modelo de los consejos detallados, que es donde más se nota la potencia del modelo. */
   ANTHROPIC_MODEL_DETAILED: z.string().default('claude-opus-5-5'),
+  /** Modelo del estudio de mercado (Mercado): razona mejor que Haiku con noticias y escenarios. */
+  ANTHROPIC_MODEL_MARKET: z.string().default('claude-sonnet-5-5'),
   /** Mensajes por día y cuenta que se pueden enviar a Ian (acota el gasto de IA). */
   IAN_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(40),
   MARKET_DAILY_LIMIT: z.coerce.number().int().min(1).max(200).default(5),
@@ -75,6 +77,7 @@ export interface Config {
   anthropicApiKey?: string;
   anthropicModel: string;
   anthropicModelDetailed: string;
+  anthropicModelMarket: string;
   ianDailyLimit: number;
   marketDailyLimit: number;
   importWebLookupsDaily: number;
@@ -141,6 +144,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     anthropicApiKey: e.ANTHROPIC_API_KEY,
     anthropicModel: e.ANTHROPIC_MODEL,
     anthropicModelDetailed: e.ANTHROPIC_MODEL_DETAILED,
+    anthropicModelMarket: e.ANTHROPIC_MODEL_MARKET,
     ianDailyLimit: e.IAN_DAILY_LIMIT,
     marketDailyLimit: e.MARKET_DAILY_LIMIT,
     importWebLookupsDaily: e.IMPORT_WEB_LOOKUPS_DAILY,
