@@ -380,4 +380,17 @@ export const AYUDA_DE: Record<string, Traduccion> = {
     ],
     accion: "Bericht herunterladen",
   },
+  "mercado": {
+    titulo: "Marktanalyse mit KI",
+    resumen: "Welche Unternehmen wegen kommender Nachrichten steigen oder fallen könnten. Nur zur Information. Premium.",
+    claves: ["markt", "börse", "investieren", "anlagen", "aktien", "unternehmen", "nachrichten", "analyse", "ki", "premium", "un", "wirkung"],
+    texto: [
+      "Unter Markt gibst du ein Unternehmen, eine Branche oder ein Ereignis mit Datum ein (zum Beispiel «UN-Abstimmung über künstliche Intelligenz»), und die KI sucht aktuelle Nachrichten im Internet, um zu erklären, welche Faktoren den Börsenwert der beteiligten Unternehmen steigen oder fallen lassen könnten. Enthalten in Premium.",
+      "Für jedes Unternehmen siehst du: in welche Richtung es sich bewegen könnte, eine ungefähre Spanne der Wirkung, wie schnell, mit welcher Zuversicht, was es stützen und was es belasten kann, sowie eine Einschätzung (Ereignis abwarten, auf Aufwärts- oder Abwärtstrend achten, keine Änderung oder vorerst besser nicht einsteigen).",
+      "Das ist nur Information, keine Finanzberatung. Die KI kann sich irren oder auf unvollständigen Nachrichten beruhen, sie kennt weder deine Situation noch dein Depot, und die Schätzungen sind keine Prognosen. Prüfe immer die angezeigten Quellen und frage bei Entscheidungen einen zugelassenen Fachmann.",
+      "Was an die KI gesendet wird: nur der Text, den du in die Anfrage schreibst. Keine deiner Buchungen und keine persönlichen Daten werden gesendet.",
+      "Eine Analyse dauert ein bis zwei Minuten. Es gibt ein Tageslimit, um die KI-Kosten im Rahmen zu halten; eine kürzlich erstellte identische Analyse wird wiederverwendet, ohne dein Kontingent zu verbrauchen. Ist das Internet nicht abrufbar, beruht die Analyse nur auf dem, was die KI ohnehin wusste, und sagt dir das.",
+    ],
+    accion: "Analyse starten",
+  },
 };

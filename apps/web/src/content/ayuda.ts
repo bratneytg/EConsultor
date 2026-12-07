@@ -300,6 +300,21 @@ export const ARTICULOS: Articulo[] = [
     accion: { etiqueta: 'Hablar con Ian', to: '/ian' },
   },
   {
+    id: 'mercado',
+    tema: 'Ahorro y consejos',
+    titulo: 'Estudio de mercado con IA',
+    resumen: 'Qué empresas pueden subir o bajar por las noticias que vienen. Solo informativo. Premium.',
+    claves: ['mercado', 'bolsa', 'inversión', 'inversiones', 'acciones', 'empresas', 'noticias', 'estudio', 'ia', 'premium', 'onu', 'impacto'],
+    texto: [
+      'En Mercado escribes una empresa, un sector o un suceso con fecha (por ejemplo «votación de la ONU sobre inteligencia artificial») y la IA busca noticias recientes en internet para explicarte qué factores podrían subir o bajar el valor en bolsa de las empresas implicadas. Está incluido en Premium.',
+      'Para cada empresa verás: hacia dónde podría moverse, una horquilla orientativa de impacto, en cuánto tiempo, con qué confianza, qué la puede impulsar y qué la puede lastrar, y una lectura orientativa (esperar al suceso, vigilar al alza o a la baja, sin cambios o mejor no entrar de momento).',
+      'Es solo información: no es asesoramiento financiero. La IA puede equivocarse o basarse en noticias incompletas, no conoce tu situación ni tu cartera, y las estimaciones no son predicciones. Revisa siempre las fuentes que se muestran y, si vas a decidir algo, consulta a un profesional autorizado.',
+      'Qué se envía a la IA: solo el texto que escribes en la consulta. No se envía ningún movimiento tuyo ni dato personal.',
+      'El estudio tarda uno o dos minutos. Hay un límite de estudios al día para cuidar el coste de la IA, y un estudio idéntico hecho hace poco se reutiliza sin gastar cupo. Si no se puede consultar internet, el estudio se basa solo en lo que la IA ya sabía y te lo avisa.',
+    ],
+    accion: { etiqueta: 'Hacer un estudio', to: '/mercado' },
+  },
+  {
     id: 'prevision-fin-de-mes',
     tema: 'Ahorro y consejos',
     titulo: 'Previsión de fin de mes',

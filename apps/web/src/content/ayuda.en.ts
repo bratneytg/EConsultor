@@ -380,4 +380,17 @@ export const AYUDA_EN: Record<string, Traduccion> = {
     ],
     accion: "Download a report",
   },
+  "mercado": {
+    titulo: "AI market study",
+    resumen: "Which companies could rise or fall because of upcoming news. Informational only. Premium.",
+    claves: ["market", "stocks", "shares", "investing", "investments", "companies", "news", "study", "ai", "premium", "un", "impact"],
+    texto: [
+      "In Market you type a company, a sector or a dated event (for example “UN vote on artificial intelligence”) and the AI searches recent news on the internet to explain which factors could raise or lower the share price of the companies involved. It's included in Premium.",
+      "For each company you'll see: which way it could move, an indicative impact range, how soon, with what confidence, what could lift it and what could weigh on it, and an indicative reading (wait for the event, watch for upside or downside, no change, or better not to enter for now).",
+      "It is information only: not financial advice. The AI can be wrong or rely on incomplete news, it doesn't know your situation or your portfolio, and the estimates are not predictions. Always check the sources shown and, if you're going to decide something, consult an authorised professional.",
+      "What is sent to the AI: only the text you type in the query. None of your transactions or personal data are sent.",
+      "A study takes a minute or two. There is a daily limit of studies to keep the AI cost in check, and an identical study made recently is reused without using up your allowance. If the internet can't be consulted, the study relies only on what the AI already knew and tells you so.",
+    ],
+    accion: "Run a study",
+  },
 };

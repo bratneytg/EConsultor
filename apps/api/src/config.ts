@@ -30,6 +30,7 @@ const envSchema = z.object({
   ANTHROPIC_MODEL_DETAILED: z.string().default('claude-opus-5-5'),
   /** Mensajes por día y cuenta que se pueden enviar a Ian (acota el gasto de IA). */
   IAN_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(40),
+  MARKET_DAILY_LIMIT: z.coerce.number().int().min(1).max(200).default(5),
   /** Comercios por día y cuenta que la IA puede buscar en internet al importar un extracto (0 = no buscar). */
   IMPORT_WEB_LOOKUPS_DAILY: z.coerce.number().int().min(0).max(2000).default(150),
   VAPID_PUBLIC_KEY: z.string().optional(),
@@ -75,6 +76,7 @@ export interface Config {
   anthropicModel: string;
   anthropicModelDetailed: string;
   ianDailyLimit: number;
+  marketDailyLimit: number;
   importWebLookupsDaily: number;
   vapid?: { publicKey: string; privateKey: string; subject: string };
   premiumForAll: boolean;
@@ -140,6 +142,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     anthropicModel: e.ANTHROPIC_MODEL,
     anthropicModelDetailed: e.ANTHROPIC_MODEL_DETAILED,
     ianDailyLimit: e.IAN_DAILY_LIMIT,
+    marketDailyLimit: e.MARKET_DAILY_LIMIT,
     importWebLookupsDaily: e.IMPORT_WEB_LOOKUPS_DAILY,
     premiumForAll: e.PREMIUM_FOR_ALL,
     adminToken: e.ADMIN_TOKEN,

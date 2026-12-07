@@ -110,6 +110,15 @@ export function Advice() {
         <Link className="btn btn-primary" to="/ian">{user.plan === 'premium' ? t('Hablar con Ian') : t('Ver Ian')}</Link>
       </aside>
 
+      <aside className="ian-banner" aria-label={t('Estudio de mercado')}>
+        <span className="ian-avatar" style={{ width: 42, height: 42 }} aria-hidden="true"><Icon name="trend" size={22} /></span>
+        <div>
+          <h2>{t('Estudio de mercado')}</h2>
+          <p>{t('Qué empresas pueden subir o bajar por las noticias y sucesos que vienen, con impacto, plazo y confianza. Solo informativo.')}</p>
+        </div>
+        <Link className="btn btn-primary" to="/mercado">{user.plan === 'premium' ? t('Estudiar') : t('Ver estudio')}</Link>
+      </aside>
+
       <div className="segmented" role="group" aria-label={t('Tipo de consejos')} style={{ marginBottom: 16 }}>
         <button aria-pressed={tab === 'general'} onClick={() => setTab('general')}>{t('Generales')}</button>
         <button aria-pressed={tab === 'detailed'} onClick={() => setTab('detailed')}>{t('A fondo')}</button>

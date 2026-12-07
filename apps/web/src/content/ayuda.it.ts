@@ -380,4 +380,17 @@ export const AYUDA_IT: Record<string, Traduccion> = {
     ],
     accion: "Scarica un report",
   },
+  "mercado": {
+    titulo: "Studio di mercato con IA",
+    resumen: "Quali aziende possono salire o scendere per le notizie in arrivo. Solo informativo. Premium.",
+    claves: ["mercato", "borsa", "investimenti", "azioni", "aziende", "notizie", "studio", "ia", "premium", "onu", "impatto"],
+    texto: [
+      "In Mercato scrivi un'azienda, un settore o un evento con data (per esempio «voto dell'ONU sull'intelligenza artificiale») e l'IA cerca notizie recenti su internet per spiegarti quali fattori potrebbero far salire o scendere il valore in borsa delle aziende coinvolte. È incluso in Premium.",
+      "Per ogni azienda vedrai: in che direzione potrebbe muoversi, un intervallo indicativo di impatto, in quanto tempo, con quale fiducia, cosa può spingerla e cosa può frenarla, e una lettura indicativa (aspettare l'evento, monitorare al rialzo o al ribasso, nessun cambiamento o meglio non entrare per ora).",
+      "È solo informazione: non è consulenza finanziaria. L'IA può sbagliare o basarsi su notizie incomplete, non conosce la tua situazione né il tuo portafoglio e le stime non sono previsioni. Controlla sempre le fonti mostrate e, se devi decidere qualcosa, rivolgiti a un professionista autorizzato.",
+      "Cosa viene inviato all'IA: solo il testo che scrivi nella richiesta. Non viene inviato nessun tuo movimento né dato personale.",
+      "Uno studio richiede uno o due minuti. C'è un limite giornaliero di studi per contenere il costo dell'IA, e uno studio identico fatto da poco viene riutilizzato senza consumare la tua quota. Se non si può consultare internet, lo studio si basa solo su ciò che l'IA già sapeva e te lo segnala.",
+    ],
+    accion: "Fai uno studio",
+  },
 };

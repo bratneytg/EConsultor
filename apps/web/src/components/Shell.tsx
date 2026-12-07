@@ -127,6 +127,7 @@ export function Shell() {
             <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} />{t(n.label)}</NavLink>
           ))}
           <NavLink to="/ian"><Icon name="chat" />{t('Ian')}</NavLink>
+          <NavLink to="/mercado"><Icon name="trend" />{t('Mercado')}</NavLink>
           <NavLink to={NAV[3]!.to}><Icon name={NAV[3]!.icon} />{t(NAV[3]!.label)}</NavLink>
           <button className="btn btn-primary" onClick={() => openAdd()}><Icon name="plus" size={18} />{t('Anotar')}</button>
           <div className="spacer" />

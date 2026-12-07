@@ -461,6 +461,71 @@ export interface IanReply {
   changed?: boolean;
 }
 
+// ───────────────────────────── Estudio de mercado (informativo) ─────────────────────────────
+
+export const MARKET_MAX_CHARS = 300;
+export const marketStudyInput = z.object({ query: z.string().trim().min(2).max(MARKET_MAX_CHARS) });
+export type MarketStudyInput = z.infer<typeof marketStudyInput>;
+
+export type MarketDirection = 'up' | 'down' | 'mixed' | 'neutral';
+export type MarketLevel = 'low' | 'medium' | 'high';
+export type MarketHorizon = 'days' | 'weeks' | 'months' | 'long';
+/** Lectura orientativa (nunca una orden): esperar, mirar de cerca, mantener, vigilar a la baja o evitar de momento. */
+export type MarketStance = 'wait' | 'watch_up' | 'hold' | 'watch_down' | 'avoid';
+
+export interface MarketCatalyst {
+  title: string;
+  /** Fecha o momento si se conoce (texto libre: «sábado 12», «T1 2027»). */
+  when?: string;
+  kind: 'event' | 'news' | 'regulation' | 'earnings' | 'macro' | 'other';
+  note: string;
+}
+
+export interface MarketCompany {
+  name: string;
+  ticker?: string;
+  direction: MarketDirection;
+  /** Tamaño esperado del movimiento. */
+  magnitude: MarketLevel;
+  /** Estimación orientativa en texto («entre −3 % y −8 %»). Puede faltar si no se puede acotar. */
+  impactRange?: string;
+  horizon: MarketHorizon;
+  horizonText?: string;
+  confidence: MarketLevel;
+  bullish: string[];
+  bearish: string[];
+  stance: MarketStance;
+  /** Por qué esa lectura, en una o dos frases. */
+  rationale: string;
+}
+
+export interface MarketSource { title: string; url: string }
+
+export interface MarketStudy {
+  query: string;
+  generatedAt: string;
+  summary: string;
+  catalysts: MarketCatalyst[];
+  companies: MarketCompany[];
+  /** Riesgos o incertidumbres generales del escenario. */
+  caveats: string[];
+  sources: MarketSource[];
+  /** El estudio se apoya en búsquedas recientes en internet (si no, solo en lo que el modelo sabe). */
+  webUsed: boolean;
+}
+
+export interface MarketStatus {
+  available: boolean;
+  premium: boolean;
+  limit: number;
+  remaining: number;
+}
+
+export type MarketJob =
+  | { status: 'running'; id: string }
+  | { status: 'done'; id: string; study: MarketStudy; remaining: number; cached?: boolean }
+  | { status: 'error'; id: string; issue: AiIssue | 'empty'; remaining: number };
+
 // ───────────────────────────── Captura de pagos desde el móvil ─────────────────────────────
 
 /** «smart»: añade solo lo que reconoce con seguridad; «review»: todo a revisar; «auto»: lo añade todo. */

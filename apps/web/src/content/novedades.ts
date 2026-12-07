@@ -11,6 +11,14 @@ export interface Release { version: string; title: string; changes: Change[] }
  */
 export const RELEASES: Release[] = [
   {
+    version: '1.10.0',
+    title: tk('Estudio de mercado: noticias que pueden mover una empresa'),
+    changes: [
+      { kind: 'new', text: tk('Nuevo «Mercado» (Premium): escribe una empresa, un sector o un suceso con fecha, como una votación de la ONU sobre IA, y la IA busca noticias recientes y estima qué empresas pueden subir o bajar, cuánto, en cuánto tiempo y con qué confianza.') },
+      { kind: 'feature', text: tk('Es solo informativo: no es asesoramiento financiero, muestra sus fuentes y avisa de lo que no sabe.') },
+    ],
+  },
+  {
     version: '1.9.2',
     title: tk('Tus categorías, a tu medida'),
     changes: [

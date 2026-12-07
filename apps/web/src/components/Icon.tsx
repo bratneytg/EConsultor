@@ -50,6 +50,7 @@ const P: Record<string, string> = {
   wallet: 'M4 7h15a1 1 0 011 1v11H5a2 2 0 01-2-2V6a2 2 0 012-2h12M16 14h.01',
   briefcase: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18',
   trend: 'M3 17l6-6 4 4 8-9M15 6h6v6',
+  trenddown: 'M3 7l6 6 4-4 8 9M15 18h6v-6',
   gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2.500 0-4-1-4-2.500S10 2 12 5c2-3 4-1.500 4 0S14.500 7 12 7z',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',

@@ -291,4 +291,8 @@ export const it: Record<string, string> = {
   "Pago con tarjeta": "Pagamento con carta",
   "Es hora de subir tu extracto": "È ora di caricare il tuo estratto conto",
   "{name}, sube el extracto de {month} y tus gráficas quedarán completas. Si ya capturas pagos desde el móvil, no se duplicarán.": "{name}, carica l'estratto conto di {month} e i tuoi grafici saranno completi. Se già catturi i pagamenti dal telefono, non verranno duplicati.",
+  "El estudio de mercado es una función de Premium": "Lo studio di mercato è una funzione Premium",
+  "El estudio de mercado no está disponible ahora mismo. Inténtalo más tarde.": "Lo studio di mercato non è disponibile in questo momento. Riprova più tardi.",
+  "Has llegado al límite de estudios de hoy. Mañana podrás hacer más.": "Hai raggiunto il limite di studi di oggi. Domani potrai farne altri.",
+  "Ese estudio ya no está disponible. Vuelve a lanzarlo.": "Quello studio non è più disponibile. Rilancialo.",
 };
