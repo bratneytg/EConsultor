@@ -340,6 +340,31 @@ export interface HealthScore {
   parts: { key: string; label: string; value: number; weight: number; hint: string }[];
 }
 
+/**
+ * Cómo se ha estimado lo que falta de una categoría: scheduled = gasto o ingreso periódico programado;
+ * last_month = fijo que el mes pasado sí llegó y este aún no; pace = a tu ritmo de este mes;
+ * history = tu ritmo de este mes mezclado con el de meses anteriores (principio de mes); done = no se espera más.
+ */
+export type ForecastBasis = 'scheduled' | 'last_month' | 'pace' | 'history' | 'done';
+export interface ForecastLine {
+  type: TxType;
+  categoryId: string;
+  /** Lo que ya llevas este mes. */
+  spentMinor: number;
+  /** Lo que se espera de aquí a fin de mes. */
+  remainingMinor: number;
+  basis: ForecastBasis;
+}
+export interface ForecastUpcoming {
+  date: string;
+  name: string;
+  categoryId: string;
+  type: TxType;
+  amountMinor: number;
+  /** recurring: programado por ti; last_month: estimado porque llegó el mes pasado. */
+  source: 'recurring' | 'last_month';
+}
+
 export interface Overview {
   month: string;
   currency: string;
@@ -357,6 +382,12 @@ export interface Overview {
     projectedNetMinor: number;
     /** Serie punteada de saldo previsto desde hoy hasta fin de mes. */
     projectedBalance: { date: string; balanceMinor: number }[];
+    /** Ingresos previstos al cierre (lo cobrado + lo que aún se espera). */
+    projectedIncomeMinor: number;
+    /** Desglose por categoría (solo en el mes en curso). */
+    lines: ForecastLine[];
+    /** Cargos y cobros que se esperan de aquí a fin de mes, por fecha. */
+    upcoming: ForecastUpcoming[];
   };
   monthly: MonthlyPoint[]; // últimos 12 meses terminando en `month`
   heatmap: HeatDay[]; // últimos ~17 semanas

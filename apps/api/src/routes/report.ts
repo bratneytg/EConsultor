@@ -20,7 +20,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     const month = q.month ?? monthOf(today);
     await syncRecurring(store, user);
     const txs = await store.transactions.list(user.id);
-    const overview = buildOverview(txs, { month, today, currency: user.currency });
+    const overview = buildOverview(txs, { month, today, currency: user.currency, recurring: user.recurring });
     const monthTxs = txs.filter((t) => monthOf(t.date) === month);
 
     const prefs = prefsOf(user);

@@ -10,6 +10,7 @@ import { MonthlyColumns } from '../charts/MonthlyColumns';
 import { WeekdayBars } from '../charts/WeekdayBars';
 import { useUser } from '../lib/auth';
 import { CatTile } from '../components/ui';
+import { ForecastDetail } from '../components/ForecastDetail';
 import { categoryLabel } from '../lib/categories';
 import { dayShort, money, monthLabel, monthShort, pct, shiftMonth, weekdayName } from '../lib/format';
 import { useOverview } from '../lib/queries';
@@ -100,6 +101,12 @@ export function HomePro() {
             <BalanceArea o={o} />
             <BalanceLegend />
           </ChartCard>
+
+          {isCurrent && o.forecast.daysElapsed < o.forecast.daysInMonth && o.forecast.lines.length > 0 && (
+            <Card wide title={t('Previsión a fin de mes')} subtitle={t('Lo que llevas, lo que falta por llegar y cómo cerrarías el mes.')}>
+              <ForecastDetail o={o} />
+            </Card>
+          )}
 
           <ChartCard
             wide title={t('El río de tu dinero')} subtitle={t('De dónde entra y a dónde se va cada euro.')}

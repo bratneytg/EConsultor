@@ -4,9 +4,11 @@ import {
   type DailyPoint,
   type HealthScore,
   type Overview,
+  type Recurring,
   type Transaction,
 } from '@econsultor/shared';
 import { addDays, daysInMonth, lastMonths, monthOf, shiftMonth, weekdayMon0 } from '../../lib/dates.js';
+import { forecastDetail } from './forecast.js';
 
 const clamp = (n: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, n));
 const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
@@ -127,9 +129,11 @@ export interface OverviewOptions {
   month: string;
   today: string;
   currency: string;
+  /** Gastos e ingresos periódicos: afinan la previsión con lo que está programado. */
+  recurring?: Recurring[];
 }
 
-export function buildOverview(all: Transaction[], { month, today, currency }: OverviewOptions): Overview {
+export function buildOverview(all: Transaction[], { month, today, currency, recurring }: OverviewOptions): Overview {
   const prev = shiftMonth(month, -1);
   const monthTx = all.filter((t) => monthOf(t.date) === month);
   const prevTx = all.filter((t) => monthOf(t.date) === prev);
@@ -160,19 +164,13 @@ export function buildOverview(all: Transaction[], { month, today, currency }: Ov
     daily.push({ date, incomeMinor: d.i, expenseMinor: d.e, balanceMinor: balance });
   }
 
-  // ── Previsión: gasto variable a ritmo actual + fijos/nómina esperados que aún no han llegado ──
-  let fixedRemaining = 0;
-  for (const [cat, prevAmount] of pv.byCategory) {
-    const c = categoryById(cat);
-    if (c?.type === 'expense' && c.fixed) fixedRemaining += Math.max(0, prevAmount - (cur.byCategory.get(cat) ?? 0));
-  }
-  const salaryRemaining = Math.max(0, (pv.byCategory.get('salary') ?? 0) - (cur.byCategory.get('salary') ?? 0));
+  // ── Previsión: lo programado, los fijos que faltan y el gasto variable a tu ritmo (detalle en forecast.ts) ──
   const variableSoFar = cur.expenseMinor - cur.fixedExpenseMinor;
   const daysLeft = Math.max(0, dim - daysElapsed);
   const dailyRunRate = daysElapsed > 0 ? Math.round(variableSoFar / daysElapsed) : 0;
-  const isOpen = month >= todayMonth;
-  const projectedExpense = isOpen ? cur.expenseMinor + (month === todayMonth ? fixedRemaining : 0) + dailyRunRate * daysLeft : cur.expenseMinor;
-  const projectedIncome = isOpen && month === todayMonth ? cur.incomeMinor + salaryRemaining : cur.incomeMinor;
+  const detail = month === todayMonth ? forecastDetail(all, recurring, month, today) : null;
+  const projectedExpense = cur.expenseMinor + (detail?.expenseRemainingMinor ?? 0);
+  const projectedIncome = cur.incomeMinor + (detail?.incomeRemainingMinor ?? 0);
   const projectedNet = projectedIncome - projectedExpense;
 
   const projectedBalance: { date: string; balanceMinor: number }[] = [];
@@ -230,6 +228,9 @@ export function buildOverview(all: Transaction[], { month, today, currency }: Ov
       projectedExpenseMinor: projectedExpense,
       projectedNetMinor: projectedNet,
       projectedBalance,
+      projectedIncomeMinor: projectedIncome,
+      lines: detail?.lines ?? [],
+      upcoming: detail?.upcoming ?? [],
     },
     monthly,
     heatmap,

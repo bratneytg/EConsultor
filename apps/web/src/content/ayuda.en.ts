@@ -204,6 +204,7 @@ export const AYUDA_EN: Record<string, Traduccion> = {
     texto: [
       "EConsultor projects your income and spending to the end of the month using your pace over the last months and what you've already logged. The more up to date your data, the more reliable it is.",
       "It's an estimate, not a promise: a large unexpected expense changes the result.",
+      "- On Home, the “End-of-month forecast” card breaks it down: projected income and expenses, a table by category with what you've spent so far, what's still to come and how it's estimated (scheduled, like last month or at your pace), and the list of upcoming payments and income with their dates. If you add your fixed payments as recurring payments in Settings, the forecast uses their exact amount and day.",
     ],
   },
   "racha": {

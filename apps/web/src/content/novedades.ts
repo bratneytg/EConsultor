@@ -11,6 +11,14 @@ export interface Release { version: string; title: string; changes: Change[] }
  */
 export const RELEASES: Release[] = [
   {
+    version: '1.11.0',
+    title: tk('Previsión de fin de mes, con detalle'),
+    changes: [
+      { kind: 'new', text: tk('Previsión de fin de mes con detalle: ingresos y gastos previstos por categoría, cómo se calcula cada uno y los próximos cargos y cobros con su fecha.') },
+      { kind: 'improvement', text: tk('La previsión es más fiable: usa tus gastos periódicos programados y, a principio de mes, tiene en cuenta tus meses anteriores para no dispararse con un día raro.') },
+    ],
+  },
+  {
     version: '1.10.0',
     title: tk('Estudio de mercado: noticias que pueden mover una empresa'),
     changes: [

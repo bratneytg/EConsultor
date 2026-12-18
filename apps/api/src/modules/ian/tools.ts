@@ -149,7 +149,7 @@ export function runTool(name: string, input: unknown, ctx: IanContext): unknown 
     case 'resumen_mensual': {
       const { mes } = z.object({ mes: month.optional() }).parse(input ?? {});
       const m = mes ?? monthOf(today);
-      const o = buildOverview(txs, { month: m, today, currency });
+      const o = buildOverview(txs, { month: m, today, currency, recurring: user.recurring });
       const cats = (list: typeof o.expenseByCategory) =>
         list.slice(0, 10).map((c) => ({ categoria: label(c.categoryId), importe: amt(c.amountMinor), porcentaje: Math.round(c.share * 100), mes_anterior: amt(c.prevAmountMinor), movimientos: c.count }));
       return {

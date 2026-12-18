@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { ModeSwitch } from '../components/ModeSwitch';
 import { useShell } from '../components/Shell';
 import { Card, ChartCard, HeroMoney } from '../components/ui';
+import { ForecastDetail } from '../components/ForecastDetail';
 import { DayBars } from '../charts/DayBars';
 import { SpendPills } from '../charts/SpendPills';
 import { useUser } from '../lib/auth';
@@ -108,6 +109,12 @@ export function HomeSimple() {
           >
             <DayBars key={o.month} o={o} />
           </ChartCard>
+
+          {showForecast && o.forecast.lines.length > 0 && (
+            <Card wide title={t('Previsión a fin de mes')} subtitle={t('Lo que llevas, lo que falta por llegar y cómo cerrarías el mes.')}>
+              <ForecastDetail o={o} />
+            </Card>
+          )}
 
           <Card wide className="fun-card" title={t('En qué se va tu dinero')} subtitle={t('Tus categorías más pesadas, de más a menos.')}>
             <SpendPills key={o.month} o={o} />

@@ -204,6 +204,7 @@ export const AYUDA_IT: Record<string, Traduccion> = {
     texto: [
       "EConsultor proietta le tue entrate e spese fino a fine mese con il tuo ritmo degli ultimi mesi e ciò che hai già annotato. Più i dati sono aggiornati, più è affidabile.",
       "È una stima, non una promessa: una spesa grande e imprevista cambia il risultato.",
+      "- In Home, la scheda «Previsione di fine mese» la scompone: entrate e spese previste, una tabella per categoria con quanto hai finora, quanto manca e come si calcola (programmato, come il mese scorso o al tuo ritmo), e l'elenco dei prossimi addebiti e accrediti con la data. Se aggiungi i pagamenti fissi come spese periodiche in Impostazioni, la previsione usa importo e giorno esatti.",
     ],
   },
   "racha": {

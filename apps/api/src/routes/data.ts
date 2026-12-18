@@ -208,7 +208,7 @@ export async function dataRoutes(app: FastifyInstance): Promise<void> {
     const today = todayIn(req.user.timezone);
     await syncRecurring(store, req.user);
     const txs = await store.transactions.list(req.user.id);
-    return buildOverview(txs, { month: q.month ?? monthOf(today), today, currency: req.user.currency });
+    return buildOverview(txs, { month: q.month ?? monthOf(today), today, currency: req.user.currency, recurring: req.user.recurring });
   });
 
   app.get('/advice', { ...auth, config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {

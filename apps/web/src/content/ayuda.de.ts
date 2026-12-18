@@ -204,6 +204,7 @@ export const AYUDA_DE: Record<string, Traduccion> = {
     texto: [
       "EConsultor rechnet deine Einnahmen und Ausgaben bis zum Monatsende hoch – mit deinem Tempo der letzten Monate und dem, was du bereits eingetragen hast. Je aktueller deine Daten, desto zuverlässiger.",
       "Es ist eine Schätzung, kein Versprechen: Eine große, unerwartete Ausgabe ändert das Ergebnis.",
+      "- Auf der Startseite schlüsselt die Karte «Prognose zum Monatsende» sie auf: erwartete Einnahmen und Ausgaben, eine Tabelle nach Kategorie mit dem Bisherigen, dem noch Offenen und wie es geschätzt wird (geplant, wie letzten Monat oder in deinem Tempo), sowie die Liste anstehender Zahlungen und Eingänge mit Datum. Wenn du Fixkosten als wiederkehrende Zahlungen in den Einstellungen anlegst, nutzt die Prognose ihren genauen Betrag und Tag.",
     ],
   },
   "racha": {

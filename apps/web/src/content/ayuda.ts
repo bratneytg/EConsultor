@@ -323,6 +323,7 @@ export const ARTICULOS: Articulo[] = [
     texto: [
       'EConsultor proyecta tus ingresos y gastos hasta final de mes con tu ritmo de los últimos meses y lo que ya has anotado. Cuanto más al día lleves los datos, más fiable es.',
       'Es una estimación, no una promesa: un gasto grande e imprevisto cambia el resultado.',
+      '- En Inicio, la tarjeta «Previsión a fin de mes» lo desglosa: ingresos y gastos previstos, una tabla por categoría con lo que llevas, lo que falta y cómo se calcula (programado, como el mes pasado o a tu ritmo), y la lista de próximos cargos y cobros con su fecha. Si añades tus pagos fijos como gastos periódicos en Ajustes, la previsión usa su importe y su día exactos.',
     ],
   },
   {
